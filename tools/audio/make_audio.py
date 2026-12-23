@@ -129,7 +129,8 @@ def save(name, audio, rate):
 
 
 # Слово записане не так, як його вчимо: у слухавку кажуть wéi, а в записі wèi.
-AS_SYLLABLE = {'喂': 'wei2', '背': 'bei1'}
+AS_SYLLABLE = {'喂': 'wei2', '背': 'bei1', '数': 'shu3', '假': 'jia3', '当': 'dang1',
+               '转': 'zhuan3', '待': 'dai4', '场': 'chang3'}
 
 
 # Записів цілого слова нема, тож складаємо з частин одного диктора: зі слів
@@ -160,21 +161,57 @@ JOINED = {
     '环保': 'huan2 bao3', '互联网': 'hu4 lian2 wang3', '网页': 'wang3 ye4',
     '网址': 'wang2 zhi3', '网友': 'wang2 you3', '视频': 'shi4 pin2',
     '短信': 'duan3 xin4', '密码': 'mi4 ma3', '发送': 'fa1 song4',
-    '回复': 'hui2 fu4', '查看': 'cha2 kan4', '查找': 'cha2 zhao3',
-    '打印': 'da3 yin4', '表格': 'biao3 ge2', '身份证': 'shen1 fen4 zheng4',
+    '回复': 'hui2 fu4', '查看': 'cha2~ kan4', '查找': 'cha2~ zhao3',
+    '打印': 'da3 yin4', '表格': '表 格', '身份证': 'shen1 fen4 zheng4',
     '说明书': 'shuo1 ming2 shu1', '电视剧': '电视 剧', '快递': 'kuai4 di4',
     '好笑': 'hao3 xiao4', '难忘': 'nan2 wang4', '市区': 'shi4 qu1',
     '亚洲': 'ya4 zhou1', '十字路口': 'shi2 zi4 lu4 kou3', '停车': 'ting2 che1',
     '停车场': 'ting2 che1 chang3', '堵车': 'du3 che1', '加油站': 'jia1 you2 zhan4',
-    '交警': 'jiao1~ jing3', '大巴': 'da4 ba1', '乘坐': 'cheng2 zuo4',
+    '交警': 'jiao1~ jing3', '大巴': 'da4 ba1', '乘坐': 'cheng2~ zuo4',
     '大厅': 'da4 ting1', '景点': 'jing2 dian3', '盒子': 'he2 zi4*',
     '点头': 'dian3 tou2', '体检': 'ti2 jian3', '健身': 'jian4 shen1',
     '健身房': 'jian4 shen1 fang2', '人数': 'ren2 shu4', '最终': 'zui4 zhong1',
+    '听力': 'ting1 li4', '词语': 'ci2 yu3', '试题': '试~ 题',
+    '期中': 'qi1 zhong1', '期末': 'qi1 mo4', '考生': '考~ 生',
+    '师生': '师 生', '本科': 'ben3 ke1', '硕士': 'shuo4~ shi4',
+    '毕业生': 'bi4 ye4 sheng1', '举例': 'ju3 li4', '打工': 'da3 gong1',
+    '应聘': 'ying4 pin4', '面试': 'mian4 shi4', '负责人': 'fu4 ze2 ren2',
+    '管理': 'guan2~ li3', '厂': 'chang3', '时间表': 'shi2 jian1 biao3',
+    '打印机': 'da3 yin4 ji1', '小吃': '小 吃', '零食': 'ling2 shi2',
+    '早餐': '早 餐', '午餐': 'wu3~ can1', '美食': 'mei3 shi2',
+    '果汁': 'guo3 zhi1', '酸奶': 'suan1 nai3', '葡萄酒': '葡萄 酒',
+    '月饼': 'yue4 bing3*', '购物': 'gou4 wu4', '打折': 'da3 zhe2',
+    '低价': 'di1 jia4', '高价': 'gao1 jia4', '收费': 'shou1 fei4',
+    '结账': 'jie2 zhang4', '零花钱': 'ling2 hua1 qian2', '毛衣': 'mao2 yi1',
+    '皮鞋': 'pi2 xie2', '外套': 'wai4 tao4', '推出': 'tui1 chu1',
+    '登机': 'deng1 ji1', '转机': '转~ 机', '安检': 'an1 jian3',
+    '车速': 'che1 su4', '车位': '车 位', '电动车': 'dian4 dong4 che1',
+    '出行': '出 行', '游玩': 'you2 wan2', '景区': 'jing3~ qu1',
+    '美景': 'mei2~ jing3', '目的地': 'mu4 di4 di4', '假日': 'jia4 ri4',
+    '节假日': 'jie2 jia4 ri4', '全球': 'quan2 qiu2', '各地': 'ge4 di4',
+    '村': 'cun1', '度假': 'du4 jia4', '大赛': 'da4 sai4',
+    '参赛': 'can1 sai4', '获奖': 'huo4 jiang3', '歌声': 'ge1 sheng1',
+    '收听': 'shou1 ting1', '爱心': 'ai4~ xin1', '感人': 'gan3 ren2',
+    '受不了': 'shou4~ bu4* liao3', '提出': 'ti2 chu1', '提到': 'ti2 dao4',
+    '基本上': 'ji1 ben3 shang4', '实际上': 'shi2 ji4 shang4', '加快': 'jia1 kuai4',
+    '加上': 'jia1 shang4', '低于': 'di1 yu2', '高于': 'gao1 yu2',
+    '摄氏度': 'she4 shi4 du4', '留下': 'liu2~ xia4', '暂停': 'zan4 ting2',
+    '远离': 'yuan3 li2', '起到': 'qi3 dao4', '分为': 'fen1 wei2',
+    '多样': 'duo1~ yang4', '少见': '少 见', '不便': 'bu2 bian4',
+    '年底': 'nian2 di3', '再次': 'zai4 ci4', '全身': 'quan2 shen1',
+    '各个': 'ge4 ge4', '各位': 'ge4~ wei4', '父女': 'fu4 nv3',
+    '父子': 'fu4 zi3', '母女': 'mu2 nv3', '母子': 'mu2~ zi3',
+    '抬头': 'tai2 tou2', '底下': 'di3~ xia4*', '着火': 'zhao2 huo3',
+    '干活': 'gan4 huo2', '上门': 'shang4 men2', '使': 'shi3',
+    '用来': 'yong4 lai2', '用于': 'yong4 yu2', '不光': 'bu4 guang1',
+    '此次': 'ci3 ci4', '之间': 'zhi1 jian1', '能否': 'neng2 fou3',
+    '现有': 'xian4 you3', '有着': 'you3~ zhe4*', '叫作': 'jiao4 zuo4',
+    '好好': 'hao2 hao3', '差点': 'cha4 dian3',
     '错过': '错 过', '巧克力': 'qiao3 ke4 li4',
     '怎么办': '怎么 办', '的话': 'de4* hua4', '除了': 'chu2 le4*', '一块': 'yi2 kuai4',
     '女朋友': '女 朋友', '大学生': '大学 生', '中学生': '中学 生',
 }
-LOW_FIRST = {'奶', '小', '走', '网', 'shou3', 'nv3', 'xiao3', '好', 'er3', 'qiao3', 'duan3', 'jie3',
+LOW_FIRST = {'表', '少', '早', '奶', '小', '走', '网', 'shou3', 'nv3', 'xiao3', '好', 'er3', 'qiao3', 'duan3', 'jie3',
               '五', '九', '打', '手', '女', 'zao3', 'hao3'}
 
 
