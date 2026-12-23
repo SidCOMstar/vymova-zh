@@ -33,7 +33,7 @@ class LevelTheme {
   final String badge;
 }
 
-/// Кольори рівнів, що є в цьому виданні (поки лише HSK 1).
+/// Кольори рівнів, що є в цьому виданні.
 List<LevelTheme> get levelThemes => [
   for (final t in _allLevelThemes)
     if (levels.any((l) => l.id == t.levelId)) t,

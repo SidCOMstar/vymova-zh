@@ -38,20 +38,20 @@ void main() {
     expect(p.currentStreak(), 1);
   });
 
-  test('first theme is open and stays chosen', () async {
+  test('first theme is open, a passed test opens the next', () async {
     final p = await _fresh();
     expect(await refreshThemes(p), isNull);
     expect(themeNotifier.value.levelId, '1');
     expect(levelThemes.map((t) => t.levelId), levels.map((l) => l.id));
-    // Наступного рівня ще нема, тож зданий тест нової теми не дає.
+    // Зданий тест рівня відкриває тему наступного.
     await p.saveLevelTest('1', 80);
-    expect(await refreshThemes(p), isNull);
+    expect((await refreshThemes(p))?.levelId, '2');
     for (final g in groupsOfLevel('1')) {
       for (final w in g.words) {
         expect(groupFinished(p, g), isFalse);
         await p.markLearned(w.id);
       }
     }
-    expect(p.unlockedThemes, {'1'});
+    expect(p.unlockedThemes, {'1', '2'});
   });
 }
