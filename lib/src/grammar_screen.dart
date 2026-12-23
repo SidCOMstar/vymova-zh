@@ -2,9 +2,11 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'articles.dart';
 import 'audio.dart';
 import 'grammar.dart';
 import 'hanzi_text.dart';
+import 'number_builder.dart';
 import 'phrases.dart';
 import 'progress.dart';
 import 'study_time.dart';
@@ -41,44 +43,45 @@ class _GrammarListScreenState extends State<GrammarListScreen> {
     if (mounted) setState(() {});
   }
 
+  Widget _header(String title) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+    child: Text(
+      title,
+      style: Theme.of(context).textTheme.titleSmall
+          ?.copyWith(color: Theme.of(context).colorScheme.primary),
+    ),
+  );
+
+  Widget _tile(Rule r, Widget leading) {
+    final best = widget.progress.ruleBest(r.id);
+    return ListTile(
+      leading: CircleAvatar(child: leading),
+      title: Text(r.title),
+      subtitle: Text(
+        '${r.pattern}'
+        '${best == null ? '' : '\nВправи: $best%'}',
+      ),
+      trailing: best != null && best >= 70
+          ? Icon(Icons.check_circle, color: Colors.green.shade700)
+          : const Icon(Icons.chevron_right),
+      onTap: () => _open(r),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Граматика')),
       body: ListView(
         padding: const EdgeInsets.symmetric(vertical: 8),
         children: [
+          _header('Як влаштована китайська'),
+          for (final a in articles) _tile(a, const Icon(Icons.menu_book)),
           for (final l in levels)
             for (final (i, r)
                 in rules.where((r) => r.level == l.id).indexed) ...[
-              if (i == 0)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                  child: Text(
-                    l.title,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: theme.colorScheme.primary,
-                    ),
-                  ),
-                ),
-              Builder(
-                builder: (context) {
-                  final best = widget.progress.ruleBest(r.id);
-                  return ListTile(
-                    leading: CircleAvatar(child: Text('${i + 1}')),
-                    title: Text(r.title),
-                    subtitle: Text(
-                      '${r.pattern}'
-                      '${best == null ? '' : '\nВправи: $best%'}',
-                    ),
-                    trailing: best != null && best >= 70
-                        ? Icon(Icons.check_circle, color: Colors.green.shade700)
-                        : const Icon(Icons.chevron_right),
-                    onTap: () => _open(r),
-                  );
-                },
-              ),
+              if (i == 0) _header(l.title),
+              _tile(r, Text('${i + 1}')),
             ],
         ],
       ),
@@ -166,7 +169,7 @@ class _RuleScreenState extends State<RuleScreen> with StudyTime<RuleScreen> {
 
   void _checkOrder() {
     final e = _exercise as Arrange;
-    _answer([for (final i in _chosen) _options[i]].join() == e.words.join());
+    _answer(e.accepts([for (final i in _chosen) _options[i]]));
   }
 
   Future<void> _finish() async {
@@ -290,41 +293,18 @@ class _RuleScreenState extends State<RuleScreen> with StudyTime<RuleScreen> {
       const SizedBox(height: 12),
       Text(_rule.text, style: theme.textTheme.bodyLarge),
       const SizedBox(height: 12),
-      for (final (i, e) in _rule.examples.indexed)
-        Card(
-          child: InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: () =>
-                widget.audio.speakReference(e.zh, asset: _rule.asset(i)),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        HanziText(
-                          e.zh,
-                          e.pinyin,
-                          size: 26,
-                          align: WrapAlignment.start,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(e.uk, style: theme.textTheme.titleSmall),
-                        Text(
-                          'дослівно: ${e.literal}',
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Icon(Icons.volume_up),
-                ],
-              ),
-            ),
-          ),
-        ),
+      for (final (i, e) in _rule.examples.indexed) _exampleCard(i, e),
+      if (_rule.numberTool) const NumberBuilder(),
+      for (final (n, p) in _rule.parts.indexed) ...[
+        const SizedBox(height: 20),
+        Text(p.title, style: theme.textTheme.titleLarge),
+        const SizedBox(height: 8),
+        Text(p.text, locale: zhLocale, style: theme.textTheme.bodyLarge),
+        const SizedBox(height: 8),
+        if (p.rows.isNotEmpty) _table(p.rows),
+        for (final (i, e) in p.examples.indexed)
+          _exampleCard(_firstExample(n) + i, e),
+      ],
       if (_rule.nuance != null) ...[
         const SizedBox(height: 12),
         Row(
@@ -338,7 +318,98 @@ class _RuleScreenState extends State<RuleScreen> with StudyTime<RuleScreen> {
           ],
         ),
       ],
+      for (final a in articles.where((a) => a.id == _rule.article)) ...[
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: () => _openArticle(a),
+          style: OutlinedButton.styleFrom(padding: const EdgeInsets.all(12)),
+          icon: const Icon(Icons.menu_book),
+          label: Text('Докладніше: ${a.title}'),
+        ),
+      ],
     ];
+  }
+
+  /// Стаття відкривається поверх правила: після неї урок триває далі.
+  Future<void> _openArticle(Rule article) => Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      builder: (_) => RuleScreen(
+        queue: [article],
+        audio: widget.audio,
+        progress: widget.progress,
+      ),
+    ),
+  );
+
+  /// Номер першого прикладу розділу [part] серед усіх прикладів правила.
+  int _firstExample(int part) => _rule.parts
+      .take(part)
+      .fold(_rule.examples.length, (n, p) => n + p.examples.length);
+
+  Widget _table(List<(String, String)> rows) {
+    final theme = Theme.of(context);
+    Widget cell(String text, TextStyle? style) => Padding(
+      padding: const EdgeInsets.all(8),
+      child: Text(text, locale: zhLocale, style: style),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Table(
+        columnWidths: const {0: FlexColumnWidth(2), 1: FlexColumnWidth(3)},
+        defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+        border: TableBorder.all(
+          color: theme.colorScheme.outlineVariant,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        children: [
+          for (final (left, right) in rows)
+            TableRow(
+              children: [
+                cell(left, theme.textTheme.titleSmall),
+                cell(right, theme.textTheme.bodyLarge),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _exampleCard(int i, Example e) {
+    final theme = Theme.of(context);
+    return Card(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => widget.audio.speakReference(e.zh, asset: _rule.asset(i)),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    HanziText(
+                      e.zh,
+                      e.pinyin,
+                      size: 26,
+                      align: WrapAlignment.start,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(e.uk, style: theme.textTheme.titleSmall),
+                    Text(
+                      'дослівно: ${e.literal}',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.volume_up),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _chip(String text, VoidCallback? onTap, {Color? color}) => ActionChip(

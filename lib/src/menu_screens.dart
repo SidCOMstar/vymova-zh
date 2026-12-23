@@ -42,7 +42,7 @@ const rewards = <String, (String, String)>{
   'fun': ('🎬', 'Запросиш у кіно'),
 };
 
-const appVersion = '0.4.0';
+const appVersion = '0.5.0';
 
 List<Word> get allWords => [for (final g in groups) ...g.words];
 

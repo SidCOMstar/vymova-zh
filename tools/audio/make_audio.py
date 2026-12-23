@@ -170,7 +170,8 @@ def plan():
     for m in re.finditer(rf'Say\(\s*{q}{s}{q}{s}{q}{s}{q}(\s*,\s*partner: true)?',
                          (SRC / 'phrases.dart').read_text(encoding='utf8')):
         jobs.append((f'p_{m[1]}', m[2], m[3], MAN if m[5] else WOMAN, 'text'))
-    grammar = (SRC / 'grammar.dart').read_text(encoding='utf8')
+    grammar = ''.join((SRC / f).read_text(encoding='utf8')
+                      for f in ('grammar.dart', 'articles.dart'))
     for part in grammar.split('\n  Rule(\n')[1:]:
         rid = re.match(rf'\s*{q}', part)[1]
         for n, e in enumerate(re.finditer(rf'Example\(\s*{q}{s}{q}', part)):

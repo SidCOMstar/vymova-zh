@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vymova_zh/src/articles.dart';
 import 'package:vymova_zh/src/grammar.dart';
 import 'package:vymova_zh/src/letters.dart';
 import 'package:vymova_zh/src/menu_screens.dart';
@@ -10,6 +11,7 @@ import 'package:vymova_zh/src/pinyin.dart';
 import 'package:vymova_zh/src/words.dart';
 
 void main() {
+  final lessons = [...rules, ...articles];
   final words = [for (final g in groups) ...g.words];
 
   test('ids are unique and safe for file names', () {
@@ -17,7 +19,7 @@ void main() {
       for (final w in words) 'w_${w.id}',
       for (final t in allTalks)
         for (final s in t.lines) 'p_${s.id}',
-      for (final r in rules) 'r_${r.id}',
+      for (final r in lessons) 'r_${r.id}',
       for (final g in groups) 'group_${g.id}',
     ];
     expect(ids.toSet().length, ids.length);
@@ -34,8 +36,8 @@ void main() {
       ],
       for (final t in allTalks)
         for (final s in t.lines) (s.zh, s.pinyin),
-      for (final r in rules)
-        for (final e in r.examples) (e.zh, e.pinyin),
+      for (final r in lessons)
+        for (final e in r.allExamples) (e.zh, e.pinyin),
     ];
     for (final (zh, py) in texts) {
       expect(syllables(py).length, hanziOf(zh).length, reason: '$zh / $py');
@@ -75,8 +77,21 @@ void main() {
     }
   });
 
+  test('links to articles work', () {
+    final ids = articles.map((a) => a.id).toSet();
+    for (final r in rules.where((r) => r.article != null)) {
+      expect(ids, contains(r.article), reason: r.id);
+    }
+  });
+
+  test('time may stand before or after the subject', () {
+    const e = Arrange('', ['我', '今天', '不', '去'], '');
+    expect(e.accepts(['今天', '我', '不', '去']), isTrue);
+    expect(e.accepts(['我', '不', '今天', '去']), isFalse);
+  });
+
   test('exercises have a sane answer', () {
-    for (final r in rules) {
+    for (final r in lessons) {
       expect(r.exercises.length, greaterThanOrEqualTo(2), reason: r.id);
       for (final e in r.exercises) {
         switch (e) {
@@ -104,8 +119,8 @@ void main() {
       ],
       for (final t in allTalks)
         for (final s in t.lines) s.asset,
-      for (final r in rules)
-        for (var i = 0; i < r.examples.length; i++) r.asset(i),
+      for (final r in lessons)
+        for (var i = 0; i < r.allExamples.length; i++) r.asset(i),
       for (final l in letters)
         for (final s in l.sounds)
           for (final w in s.words) w.asset,

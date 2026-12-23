@@ -33,6 +33,19 @@ class Arrange extends Exercise {
 
   final List<String> words;
   final List<String> extra;
+
+  static const _timeWords = {
+    '今天', '明天', '昨天', '现在', '早上', '上午', '下午', '晚上', //
+    '今年', '明年', '去年',
+  };
+
+  /// Час може стояти і після «хто», і перед ним: 我今天… = 今天我….
+  bool accepts(List<String> order) {
+    final said = order.join();
+    return said == words.join() ||
+        (_timeWords.contains(words[1]) &&
+            said == [words[1], words[0], ...words.skip(2)].join());
+  }
 }
 
 /// Вставити слово на місце «＿». Правильна відповідь перша в [options].
@@ -54,6 +67,23 @@ class FindError extends Exercise {
   final String right;
 }
 
+/// Розділ довгої статті: заголовок, пояснення, таблиця, приклади.
+class RulePart {
+  const RulePart(
+    this.title,
+    this.text, {
+    this.rows = const [],
+    this.examples = const [],
+  });
+
+  final String title;
+  final String text;
+
+  /// Таблиця з двох стовпчиків.
+  final List<(String, String)> rows;
+  final List<Example> examples;
+}
+
 class Rule {
   const Rule(
     this.id,
@@ -65,6 +95,9 @@ class Rule {
     this.exercises, {
     this.nuance,
     this.level = '1',
+    this.parts = const [],
+    this.article,
+    this.numberTool = false,
   });
 
   final String id;
@@ -82,6 +115,21 @@ class Rule {
   final List<Example> examples;
   final List<Exercise> exercises;
   final String level;
+
+  /// Розділи довгої статті, див. articles.dart.
+  final List<RulePart> parts;
+
+  /// Id статті, де про це докладніше.
+  final String? article;
+
+  /// Показати поле «Склади своє число».
+  final bool numberTool;
+
+  /// Усі приклади: свої, потім з розділів. Номер прикладу дає ім'я звуку.
+  List<Example> get allExamples => [
+    ...examples,
+    for (final p in parts) ...p.examples,
+  ];
 
   String asset(int example) => 'assets/audio/g_${id}_$example.ogg';
 }
@@ -117,6 +165,7 @@ const rules = <Rule>[
     nuance:
         'В українській «маму люблю я» зрозуміло за закінченнями. '
         'Китайською переставити слова не можна: зміниться зміст.',
+    article: 'a_cases',
   ),
   Rule(
     'shi',
@@ -347,6 +396,7 @@ const rules = <Rule>[
     nuance:
         'Для різних речей є свої лічильні слова: книжки, папір, чашки. '
         'Вони будуть далі, а 个 зрозуміють майже завжди.',
+    article: 'a_num',
   ),
   Rule(
     'num',
@@ -377,7 +427,8 @@ const rules = <Rule>[
         '个',
       ], 'Порожній розряд показує 零. 一百五 китаєць зрозуміє як 150.'),
     ],
-    nuance: 'Великі числа рахують десятками тисяч: 10 000 — 一万, 50 000 — 五万, 100 000 — 十万.',
+    nuance: 'Великі числа рахують десятками тисяч: 10 000 — 一万, 50 000 — 五万, 100 000 — 十万.',
+    article: 'a_num',
   ),
   Rule(
     'you',
@@ -472,6 +523,7 @@ const rules = <Rule>[
     nuance:
         '想 + людина означає «сумувати»: 我想妈妈 — «я сумую за мамою», '
         'а не «хочу маму».',
+    article: 'a_tense',
   ),
   Rule(
     'time',
@@ -518,6 +570,7 @@ const rules = <Rule>[
     nuance:
         'Дієслово не показує часу: 去 — це і «йду», і «піду». Що це '
         'майбутнє, видно з 明天.',
+    article: 'a_sent',
   ),
   Rule(
     'hen',

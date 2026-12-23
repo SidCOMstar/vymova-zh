@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vymova_zh/src/articles.dart';
 import 'package:vymova_zh/src/audio.dart';
 import 'package:vymova_zh/src/grammar.dart';
 import 'package:vymova_zh/src/grammar_screen.dart';
@@ -67,7 +68,7 @@ void main() {
         await show(LetterScreen(index: i, audio: audio, progress: p));
       }
       await show(GrammarListScreen(audio: audio, progress: p));
-      for (final r in rules) {
+      for (final r in [...rules, ...articles]) {
         await show(RuleScreen(queue: [r], audio: audio, progress: p));
       }
       for (final g in groups) {
