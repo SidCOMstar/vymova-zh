@@ -66,7 +66,7 @@ void main() {
     expect(c.seconds, closeTo(.4, .08));
   });
 
-  test('voice test hears a scale and notices a noisy room', () {
+  test('voice test notices a noisy room', () {
     // Сім нот від 131 Гц: 11 півтонів.
     const scale = [0, 2, 4, 5, 7, 9, 11];
     final x = _voice(
@@ -74,7 +74,8 @@ void main() {
       seconds: 4,
     );
     final s = voiceSample(x, 16000)!;
-    expect(s.high - s.low, closeTo(11, 1));
+    final p = s.contour.pitch;
+    expect(p.last - p.first, closeTo(11, 1));
     expect(s.noisy, isFalse);
     final r = Random(2);
     final loud = Float32List.fromList([

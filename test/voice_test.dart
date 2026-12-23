@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -35,12 +33,10 @@ void main() {
     expect(f[2], 10);
   });
 
-  test('note names', () {
-    double st(double hz) => 12 * log(hz / 100) / ln2;
-    expect(noteName(st(440)), 'ля першої октави');
-    expect(noteName(st(261.6)), 'до першої октави');
-    expect(noteName(st(130.8)), 'до малої октави');
-    expect(noteName(st(123.5)), 'сі великої октави');
+  test('pitch in hertz', () {
+    expect(hertz(0), '100 Гц');
+    expect(hertz(-12), '50 Гц');
+    expect(hertz(7), '150 Гц');
   });
 
   test(
@@ -83,21 +79,21 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final p = await Progress.load();
     final audio = FakeAudio();
-    const means = [0.0, 0.0, 0.0, 5.0, -5.0, 1.0, 1.0];
+    const means = [0.0, 0.0, 5.0, -5.0, 1.0, 1.0];
     var n = 0;
     await tester.pumpWidget(
       MaterialApp(
         home: VoiceTestScreen(
           audio: audio,
           progress: p,
-          measure: (_) async => VoiceSample(_contour(means[n++]), -6, 8, 30),
+          measure: (_) async => VoiceSample(_contour(means[n++]), 30),
         ),
       ),
     );
     expect(find.text('Познайомимося з твоїм голосом'), findsOneWidget);
     await tester.tap(find.text('Почати'));
     await tester.pumpAndSettle();
-    for (var i = 0; i <= voiceTasks.length; i++) {
+    for (var i = 0; i < voiceTasks.length; i++) {
       // TapGuard міряє справжній час.
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 450)),

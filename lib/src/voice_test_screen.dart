@@ -31,7 +31,7 @@ const voiceTasks = [
 const _highTask = 2;
 const _lowTask = 3;
 
-/// Тест голосу перед навчанням: пояснення, ноти, шість слів, підсумок.
+/// Тест голосу перед навчанням: пояснення, шість слів, підсумок.
 class VoiceTestScreen extends StatefulWidget {
   const VoiceTestScreen({
     super.key,
@@ -54,14 +54,12 @@ enum _Rec { idle, recording, measuring }
 
 class _VoiceTestScreenState extends State<VoiceTestScreen> {
   static const _intro = -1;
-  static const _scale = 0;
-  static final _done = voiceTasks.length + 1;
+  static final _done = voiceTasks.length;
 
   int _step = _intro;
   _Rec _rec = _Rec.idle;
   VoiceSample? _last;
   bool _tooQuiet = false;
-  VoiceSample? _notes;
   final _words = <int, VoiceSample>{};
   late final _take = VoiceTake(widget.audio);
   final _taps = TapGuard();
@@ -82,11 +80,9 @@ class _VoiceTestScreenState extends State<VoiceTestScreen> {
     if (_rec != _Rec.idle) return;
     if (!await micAllowed(context, widget.audio)) return;
     if (!mounted) return;
-    final scale = _step == _scale;
     final path = await _take.record(
-      max: Duration(seconds: scale ? 14 : 5),
-      // Між нотами люди набирають повітря: чекаємо довше.
-      silentTicks: scale ? 18 : 10,
+      max: const Duration(seconds: 5),
+      silentTicks: 10,
       onStarted: () => setState(() {
         _rec = _Rec.recording;
         _last = null;
@@ -106,21 +102,8 @@ class _VoiceTestScreenState extends State<VoiceTestScreen> {
       _rec = _Rec.idle;
       _last = s;
       _tooQuiet = s == null;
-      if (s == null) return;
-      if (scale) {
-        _notes = s;
-      } else {
-        _words[_step - 1] = s;
-      }
+      if (s != null) _words[_step] = s;
     });
-  }
-
-  Future<void> _example(String name) async {
-    if (_rec != _Rec.idle) return;
-    await widget.audio.speakReference(
-      '',
-      asset: 'assets/audio/notes_$name.ogg',
-    );
   }
 
   Future<void> _next() => _taps.run(() async {
@@ -146,9 +129,8 @@ class _VoiceTestScreenState extends State<VoiceTestScreen> {
   }
 
   void _again() => setState(() {
-    _step = _scale;
+    _step = 0;
     _last = null;
-    _notes = null;
     _words.clear();
   });
 
@@ -156,9 +138,8 @@ class _VoiceTestScreenState extends State<VoiceTestScreen> {
   Widget build(BuildContext context) {
     final title = switch (_step) {
       _intro => 'Тест голосу',
-      _scale => 'Ноти',
       _ when _step == _done => 'Готово',
-      _ => 'Слово $_step з ${voiceTasks.length}',
+      _ => 'Слово ${_step + 1} з ${voiceTasks.length}',
     };
     return Scaffold(
       appBar: AppBar(title: Text(title)),
@@ -171,9 +152,8 @@ class _VoiceTestScreenState extends State<VoiceTestScreen> {
                 padding: const EdgeInsets.all(20),
                 children: switch (_step) {
                   _intro => _introText(context),
-                  _scale => _scaleStep(context),
                   _ when _step == _done => _result(context),
-                  _ => _wordStep(context, voiceTasks[_step - 1]),
+                  _ => _wordStep(context, voiceTasks[_step]),
                 },
               ),
             ),
@@ -234,11 +214,6 @@ class _VoiceTestScreenState extends State<VoiceTestScreen> {
         FilledButton(onPressed: _next, child: const Text('Далі')),
         TextButton.icon(onPressed: onRecord, icon: mic, label: label),
       ],
-      if (_step == _scale && _last == null && _rec == _Rec.idle)
-        TextButton(
-          onPressed: _next,
-          child: const Text('Не співаю, одразу до слів'),
-        ),
     ];
   }
 
@@ -261,12 +236,6 @@ class _VoiceTestScreenState extends State<VoiceTestScreen> {
         style: theme.bodyLarge,
       ),
       gap,
-      const ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: Icon(Icons.music_note),
-        title: Text('Ноти від до до сі'),
-        subtitle: Text('Гарно співати не треба'),
-      ),
       ListTile(
         contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.record_voice_over),
@@ -276,45 +245,10 @@ class _VoiceTestScreenState extends State<VoiceTestScreen> {
       const ListTile(
         contentPadding: EdgeInsets.zero,
         leading: Icon(Icons.lock_outline),
-        title: Text('Приблизно дві хвилини, без інтернету'),
+        title: Text('Приблизно хвилина, без інтернету'),
         subtitle: Text('Записи стираються, лишаються тільки числа: висота'),
       ),
       Text('Знайди тихе місце і говори як завжди.', style: theme.bodyMedium),
-    ];
-  }
-
-  List<Widget> _scaleStep(BuildContext context) {
-    final theme = Theme.of(context).textTheme;
-    return [
-      Text('до ре мі фа соль ля сі', style: theme.headlineSmall),
-      const SizedBox(height: 12),
-      Text(
-        'Почни з найнижчої зручної ноти й підіймайся. Тягни кожну ноту. '
-        'Якщо не певен, послухай приклад для нижчого чи вищого голосу.',
-        style: theme.bodyLarge,
-      ),
-      const SizedBox(height: 12),
-      Wrap(
-        spacing: 8,
-        children: [
-          for (final (name, label) in const [
-            ('low', 'Нижчий голос'),
-            ('high', 'Вищий голос'),
-          ])
-            OutlinedButton.icon(
-              onPressed: _rec == _Rec.idle ? () => _example(name) : null,
-              icon: const Icon(Icons.volume_up),
-              label: Text(label),
-            ),
-        ],
-      ),
-      ..._feedback(context, (s) {
-        final span = 'Від ${noteName(s.low)} до ${noteName(s.high)}.';
-        return s.high - s.low < 5
-            ? '$span Ноти вийшли майже однакові. Можна спробувати ще раз, '
-                  'від найнижчої до найвищої.'
-            : '$span Мікрофон добре чує твій голос.';
-      }),
     ];
   }
 
@@ -325,14 +259,11 @@ class _VoiceTestScreenState extends State<VoiceTestScreen> {
       Text(task.say, textAlign: TextAlign.center, style: theme.displaySmall),
       const SizedBox(height: 16),
       Text(task.how, textAlign: TextAlign.center, style: theme.titleMedium),
-      ..._feedback(context, (_) => 'Записано. Так рухався твій голос.'),
+      ..._feedback(),
     ];
   }
 
-  List<Widget> _feedback(
-    BuildContext context,
-    String Function(VoiceSample) text,
-  ) {
+  List<Widget> _feedback() {
     final s = _last;
     return [
       const SizedBox(height: 20),
@@ -349,7 +280,10 @@ class _VoiceTestScreenState extends State<VoiceTestScreen> {
       if (s != null) ...[
         ToneGraph(mine: s.contour.pitch, height: 96),
         const SizedBox(height: 12),
-        Text(text(s), textAlign: TextAlign.center),
+        const Text(
+          'Записано. Так рухався твій голос.',
+          textAlign: TextAlign.center,
+        ),
         if (s.noisy) ...[
           const SizedBox(height: 8),
           const Text(
@@ -368,12 +302,11 @@ class _VoiceTestScreenState extends State<VoiceTestScreen> {
     if (v == null) return const [SizedBox()];
     final high = _words[_highTask]!.contour.mean;
     final low = _words[_lowTask]!.contour.mean;
-    final notes = _notes;
     Widget row(IconData icon, String name, double st) => ListTile(
       contentPadding: EdgeInsets.zero,
       leading: Icon(icon),
       title: Text(name),
-      trailing: Text(noteName(st), style: theme.bodyLarge),
+      trailing: Text(hertz(st), style: theme.bodyLarge),
     );
     return [
       Text('Голос запам\'ятовано', style: theme.headlineSmall),
@@ -381,7 +314,6 @@ class _VoiceTestScreenState extends State<VoiceTestScreen> {
       row(Icons.arrow_upward, 'Високо', v.high),
       row(Icons.remove, 'Звичайно', v.mid),
       row(Icons.arrow_downward, 'Низько', v.low),
-      if (notes != null) row(Icons.music_note, 'Найвища нота', notes.high),
       const SizedBox(height: 12),
       Text(
         high - low < 3

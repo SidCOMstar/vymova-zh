@@ -50,21 +50,6 @@ double percentile(List<double> sorted, double p) {
   return sorted[i] + (sorted[j] - sorted[i]) * (x - i);
 }
 
-const _notes = [
-  'до', 'до♯', 'ре', 'ре♯', 'мі', 'фа', 'фа♯', 'соль', 'соль♯', 'ля', //
-  'ля♯', 'сі',
-];
-const _octaves = {
-  2: 'великої',
-  3: 'малої',
-  4: 'першої',
-  5: 'другої',
-  6: 'третьої',
-};
-
-/// Назва ноти: «ля малої октави». [semitones] від 100 Гц.
-String noteName(double semitones) {
-  final midi = (69 + 12 * log(100 / 440) / ln2 + semitones).round();
-  final octave = _octaves[midi ~/ 12 - 1];
-  return '${_notes[midi % 12]}${octave == null ? '' : ' $octave октави'}';
-}
+/// Висота для людини: «110 Гц». [semitones] від 100 Гц.
+String hertz(double semitones) =>
+    '${(100 * pow(2, semitones / 12)).round()} Гц';

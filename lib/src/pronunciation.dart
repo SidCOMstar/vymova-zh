@@ -177,13 +177,9 @@ List<ToneCheck> judgeWord(
 
 /// Що почули в тесті голосу.
 class VoiceSample {
-  const VoiceSample(this.contour, this.low, this.high, this.quiet);
+  const VoiceSample(this.contour, this.quiet);
 
   final ToneContour contour;
-
-  /// Найнижчий і найвищий звук (без випадкових викидів), півтони від 100 Гц.
-  final double low;
-  final double high;
 
   /// На скільки дБ голос гучніший за тишу в кімнаті.
   final double quiet;
@@ -212,20 +208,10 @@ VoiceSample? voiceSample(Float32List x, int rate) {
   final track = trackPitch(x, rate);
   final c = toneContour(track);
   if (c == null) return null;
-  final st = [
-    for (var i = 0; i < track.f0.length; i++)
-      if (track.f0[i] > 0 && track.db[i] > -24)
-        12 * log(track.f0[i] / 100) / ln2,
-  ]..sort();
   // Доточену тишу (рівно нуль) не рахуємо, лише справжній шум кімнати.
   // Беремо найтихіші 0,1 с: пауза є хоча б перед першим словом.
   final room = track.db.where((d) => d > -80).toList()..sort();
-  return VoiceSample(
-    c,
-    percentile(st, .05),
-    percentile(st, .95),
-    -room[min(10, room.length - 1)],
-  );
+  return VoiceSample(c, -room[min(10, room.length - 1)]);
 }
 
 /// Запис, готовий для розпізнавача.

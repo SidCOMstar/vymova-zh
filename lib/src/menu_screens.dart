@@ -28,7 +28,7 @@ const rewards = <String, (String, String)>{
   'day': ('📅', 'Домовишся на завтра'),
 };
 
-const appVersion = '0.2.0';
+const appVersion = '0.2.1';
 
 List<Word> get allWords => [for (final g in groups) ...g.words];
 
