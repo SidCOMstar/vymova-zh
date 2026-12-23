@@ -164,12 +164,24 @@ const contourPoints = 24;
 
 /// Крива тону одного слова: висота в півтонах відносно середини голосу.
 class ToneContour {
-  const ToneContour(this.pitch, this.voiced, this.energy, this.seconds);
+  const ToneContour(
+    this.pitch,
+    this.voiced,
+    this.energy,
+    this.seconds,
+    this.mean,
+  );
 
   final List<double> pitch;
   final List<double> voiced;
   final List<double> energy;
   final double seconds;
+
+  /// Середня висота слова, півтони від 100 Гц.
+  final double mean;
+
+  /// Крива у півтонах від 100 Гц.
+  List<double> get absolute => [for (final v in pitch) v + mean];
 
   /// Ознаки для моделі.
   List<double> get features => [
@@ -247,6 +259,7 @@ ToneContour? toneContour(PitchTrack t) {
     [for (final g in grid) _at(all, voiced, g)],
     [for (final g in grid) max(-40, _at(all, t.db, g))],
     (b - a) * 0.01,
+    mean,
   );
 }
 
@@ -259,6 +272,7 @@ class ToneNet {
     required this.b1,
     required this.w2,
     required this.b2,
+    this.limit = 0,
   });
 
   final List<double> mean;
@@ -269,6 +283,10 @@ class ToneNet {
   final List<double> b1;
   final List<List<double>> w2;
   final List<double> b2;
+
+  /// Імовірність потрібного тону, нижче якої вважаємо його помилкою
+  /// (носія так виправляємо даремно у 2% складів). 0: порогу нема.
+  final double limit;
 
   /// Імовірність кожного тону; індекс 0 = тон 1.
   List<double> predict(List<double> x) {

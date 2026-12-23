@@ -13,6 +13,7 @@ import 'progress.dart';
 import 'phrases.dart' show allTalks;
 import 'search.dart';
 import 'themes.dart';
+import 'voice_test_screen.dart';
 import 'words.dart';
 import 'edition.dart';
 
@@ -27,7 +28,7 @@ const rewards = <String, (String, String)>{
   'day': ('📅', 'Домовишся на завтра'),
 };
 
-const appVersion = '0.1.0';
+const appVersion = '0.2.0';
 
 List<Word> get allWords => [for (final g in groups) ...g.words];
 
@@ -307,6 +308,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
       appBar: AppBar(title: const Text('Налаштування')),
       body: ListView(
         children: [
+          ListTile(
+            leading: const Icon(Icons.record_voice_over),
+            title: const Text('Тест голосу'),
+            subtitle: Text(
+              p.voice == null
+                  ? 'Ще не пройдено. З ним тони перевіряються точніше.'
+                  : 'Пройдено. Повтори, якщо змінився телефон чи голос.',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () async {
+              await Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      VoiceTestScreen(audio: widget.audio, progress: p),
+                ),
+              );
+              if (mounted) setState(() {});
+            },
+          ),
+          const Divider(),
           SwitchListTile(
             title: const Text('Автозапис після еталону'),
             subtitle: const Text('Запис вмикається сам через 1 секунду'),
@@ -425,7 +447,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             leading: Icon(Icons.lock_outline),
             title: Text('Приватність'),
             subtitle: Text(
-              'Записи голосу лишаються лише на телефоні і стираються після кожного слова.',
+              'Записи голосу лишаються лише на телефоні і стираються після кожного слова. Зберігається тільки висота голосу, числами.',
             ),
           ),
         ],

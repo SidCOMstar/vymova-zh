@@ -38,9 +38,9 @@ void main() {
   });
 
   test('tone is wrong only when the model is sure', () {
-    expect(judgeTone(1, [.02, .01, .02, .95]).wrong, isTrue);
-    expect(judgeTone(1, [.3, .1, .1, .5]).wrong, isFalse);
-    expect(judgeTone(4, [.02, .01, .02, .95]).wrong, isFalse);
+    expect(judgeTone(1, [.02, .01, .02, .95], limit: .03).wrong, isTrue);
+    expect(judgeTone(1, [.3, .1, .1, .5], limit: .03).wrong, isFalse);
+    expect(judgeTone(4, [.02, .01, .02, .95], limit: .03).wrong, isFalse);
     final r = const PronResult(
       heard: '是',
       score: 100,

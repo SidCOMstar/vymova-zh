@@ -1,8 +1,11 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'backup.dart';
+import 'tone.dart';
+import 'voice_profile.dart';
 
 /// Прогрес зберігається лише на телефоні.
 /// Для кожного слова: коли вивчене і на якому кроці повторення воно зараз.
@@ -270,8 +273,10 @@ class Progress {
     'check_pronunciation',
     'show_pinyin',
     'tone_colours',
+    'voice_asked',
   };
   static const _textKeys = {'start_level', 'theme'};
+  static final _curve = RegExp(r'^-?\d{1,3}( -?\d{1,3}){23}$');
   static const _dayMapKeys = {'study_secs', 'study_words'};
 
   /// Значення з файлу, якщо воно справді може бути в прогресі, інакше null.
@@ -288,6 +293,12 @@ class Progress {
     }
     if (_boolKeys.contains(key)) return value is bool ? value : null;
     if (_textKeys.contains(key)) return value is String ? value : null;
+    if (key == 'voice_words') {
+      return value is List &&
+              value.every((e) => e is String && _curve.hasMatch(e))
+          ? value.cast<String>()
+          : null;
+    }
     if (_listKeys.contains(key)) {
       return value is List && value.every((e) => e is String)
           ? value.cast<String>()
@@ -334,6 +345,34 @@ class Progress {
           await _prefs.setStringList(key, value);
       }
     }
+  }
+
+  // ---------- Голос ----------
+
+  /// Тест голосу вже пропонували (пройдено чи відкладено).
+  bool get voiceAsked => _prefs.getBool('voice_asked') ?? false;
+  Future<void> setVoiceAsked() => _prefs.setBool('voice_asked', true);
+
+  /// Криві останніх слів, півтони від 100 Гц (зберігаємо в десятих).
+  List<List<double>> get voiceWords => [
+    for (final w in _prefs.getStringList('voice_words') ?? const <String>[])
+      [for (final v in w.split(' ')) (int.tryParse(v) ?? 0) / 10],
+  ];
+  Future<void> setVoiceWords(List<List<double>> words) =>
+      _prefs.setStringList('voice_words', [
+        for (final w in words.skip(max(0, words.length - VoiceProfile.keep)))
+          w.map((v) => (v * 10).round()).join(' '),
+      ]);
+
+  VoiceProfile? get voice => VoiceProfile.of(voiceWords);
+
+  /// Уточнює профіль словом з уроку. Чужий голос поруч (далеко за межами
+  /// діапазону) не рахуємо.
+  Future<void> addVoiceWord(ToneContour c) async {
+    final known = voice;
+    if (known == null) return;
+    if (c.mean < known.low - 5 || c.mean > known.high + 5) return;
+    await setVoiceWords([...voiceWords, c.absolute]);
   }
 
   // ---------- Кольори ----------

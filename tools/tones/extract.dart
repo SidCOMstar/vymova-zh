@@ -14,7 +14,7 @@ void main(List<String> a) {
     final c = toneContour(trackPitch(x, 16000));
     if (c == null) continue;
     out.writeln(
-      '$line\t${c.features.map((v) => v.toStringAsFixed(4)).join(' ')}',
+      '$line\t${c.mean.toStringAsFixed(3)}\t${c.features.map((v) => v.toStringAsFixed(4)).join(' ')}',
     );
   }
   out.close();

@@ -1,6 +1,7 @@
 import 'dart:ffi';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
@@ -8,9 +9,11 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sherpa_onnx/sherpa_onnx.dart' as so;
 
 import 'pinyin.dart';
+import 'progress.dart';
 import 'pron_score.dart';
 import 'tone.dart';
 import 'tone_model.dart';
+import 'voice_profile.dart';
 
 /// Офлайн-перевірка вимови: склади слухає розпізнавач sherpa-onnx
 /// (китайська модель Zipformer CTC, ~26 МБ, assets/asr), тони — tone.dart.
@@ -18,6 +21,9 @@ import 'tone_model.dart';
 /// Усе працює на телефоні, без інтернету. Запис нікуди не передається.
 class PronunciationChecker {
   static const _files = ['model.int8.onnx', 'tokens.txt'];
+
+  /// Звідси беремо діапазон голосу і тут його уточнюємо.
+  Progress? progress;
 
   so.OnlineRecognizer? _recognizer;
   Future<bool>? _loading;
@@ -98,7 +104,11 @@ class PronunciationChecker {
         );
       });
       final result = scorePronunciation(pinyin, heard);
-      final tones = judgeWord(zh, pinyin, contour);
+      final tones = judgeWord(zh, pinyin, contour, voice: progress?.voice);
+      // Слово впізнали, отже це справді голос учня: уточнюємо діапазон.
+      if (tones.isNotEmpty && result.score >= 60) {
+        await progress?.addVoiceWord(contour!);
+      }
       lastInfo =
           '$info. Почуто: «$heard»'
           '${tones.isEmpty ? '' : ', тони: ${tones.map((t) => t.heard).join(' ')}'}';
@@ -113,20 +123,23 @@ class PronunciationChecker {
   Future<PronResult?> checkTone(String wavPath, String syllable) async {
     try {
       so.initBindings();
-      return await Isolate.run(() {
+      final (result, contour) = await Isolate.run(() {
         so.initBindings();
         final audio = loadSamples(wavPath);
-        if (audio == null) return null;
+        if (audio == null) return (null, null);
         final c = toneContour(trackPitch(audio.samples, audio.sampleRate));
         final tones = judgeWord('', syllable, c);
-        if (tones.isEmpty) return null;
-        return PronResult(
+        if (tones.isEmpty) return (null, null);
+        final r = PronResult(
           heard: '',
           score: tones.first.wrong ? 50 : 100,
           tones: tones,
           contour: c!.pitch,
         );
+        return (r, c);
       });
+      if (contour != null) await progress?.addVoiceWord(contour);
+      return result;
     } catch (_) {
       return null;
     }
@@ -135,21 +148,84 @@ class PronunciationChecker {
 
 /// Тони слова з одного чи двох складів. Довші слова й речення поки
 /// не перевіряємо: порожній список.
-List<ToneCheck> judgeWord(String zh, String pinyin, ToneContour? contour) {
+/// [voice]: діапазон голосу учня; з ним слова з двох складів перевіряємо точніше.
+List<ToneCheck> judgeWord(
+  String zh,
+  String pinyin,
+  ToneContour? contour, {
+  VoiceProfile? voice,
+}) {
   if (contour == null) return const [];
   final expected = zh.isEmpty
       ? syllables(pinyin).map(toneOf).toList()
       : spokenTones(zh, pinyin);
   final nets = switch (expected.length) {
     1 => const [toneNetSingle],
+    2 when voice != null => const [toneNetFirstVoice, toneNetSecondVoice],
     2 => const [toneNetFirst, toneNetSecond],
     _ => const <ToneNet>[],
   };
-  final x = contour.features;
+  final x = [
+    ...contour.features,
+    if (nets.length == 2 && voice != null) ...voice.features(contour),
+  ];
   return [
     for (var i = 0; i < nets.length; i++)
-      judgeTone(expected[i], nets[i].predict(x), strict: nets.length == 1),
+      judgeTone(expected[i], nets[i].predict(x), limit: nets[i].limit),
   ];
+}
+
+/// Що почули в тесті голосу.
+class VoiceSample {
+  const VoiceSample(this.contour, this.low, this.high, this.quiet);
+
+  final ToneContour contour;
+
+  /// Найнижчий і найвищий звук (без випадкових викидів), півтони від 100 Гц.
+  final double low;
+  final double high;
+
+  /// На скільки дБ голос гучніший за тишу в кімнаті.
+  final double quiet;
+
+  bool get noisy => quiet < 15;
+}
+
+/// Висота голосу в записі тесту. null, якщо голосу замало.
+Future<VoiceSample?> measureVoice(String wavPath) async {
+  try {
+    so.initBindings();
+    return await Isolate.run(() {
+      so.initBindings();
+      final audio = loadSamples(wavPath);
+      return audio == null
+          ? null
+          : voiceSample(audio.samples, audio.sampleRate);
+    });
+  } catch (_) {
+    return null;
+  }
+}
+
+/// [x]: запис із тишею по краях, як після [loadSamples].
+VoiceSample? voiceSample(Float32List x, int rate) {
+  final track = trackPitch(x, rate);
+  final c = toneContour(track);
+  if (c == null) return null;
+  final st = [
+    for (var i = 0; i < track.f0.length; i++)
+      if (track.f0[i] > 0 && track.db[i] > -24)
+        12 * log(track.f0[i] / 100) / ln2,
+  ]..sort();
+  // Доточену тишу (рівно нуль) не рахуємо, лише справжній шум кімнати.
+  // Беремо найтихіші 0,1 с: пауза є хоча б перед першим словом.
+  final room = track.db.where((d) => d > -80).toList()..sort();
+  return VoiceSample(
+    c,
+    percentile(st, .05),
+    percentile(st, .95),
+    -room[min(10, room.length - 1)],
+  );
 }
 
 /// Запис, готовий для розпізнавача.

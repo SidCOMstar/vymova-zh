@@ -15,6 +15,7 @@ import 'progress.dart';
 import 'select_screen.dart';
 import 'talk_screen.dart';
 import 'themes.dart';
+import 'voice_test_screen.dart';
 import 'words.dart';
 import 'edition.dart';
 
@@ -35,7 +36,12 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _checkThemes());
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _checkThemes();
+      if (mounted && !_p.voiceAsked) {
+        await _push(VoiceTestScreen(audio: widget.audio, progress: _p));
+      }
+    });
   }
 
   /// Новий рівень відкриває новий колір і значок: показуємо це.

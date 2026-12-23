@@ -12,6 +12,7 @@ Future<void> main() async {
   final audio = AudioService();
   await audio.init();
   final progress = await Progress.load();
+  audio.pronunciation.progress = progress;
   themeNotifier.value = activeTheme(progress);
   hanziStyle.value = HanziStyle.of(progress);
   runApp(RepeatApp(audio: audio, progress: progress));

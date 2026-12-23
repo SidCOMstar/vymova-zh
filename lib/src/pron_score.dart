@@ -148,16 +148,14 @@ PronResult scorePronunciation(String pinyin, String heard) {
   return PronResult(heard: text, score: score);
 }
 
-/// Чи є помилка в тоні: [p] — імовірності тонів 1..n від моделі.
-/// [strict] — для окремих складів, де модель певніша. У словах краще
-/// пропустити помилку, ніж дорікати за правильний тон.
-ToneCheck judgeTone(int expected, List<double> p, {bool strict = false}) {
+/// Рішення про один склад. [p] — імовірність кожного тону (індекс 0 = тон 1).
+/// Помилка лише тоді, коли потрібний тон майже неможливий: краще
+/// промовчати, ніж даремно виправити. [limit] — поріг моделі (ToneNet.limit).
+ToneCheck judgeTone(int expected, List<double> p, {required double limit}) {
   var best = 0;
   for (var i = 1; i < p.length; i++) {
     if (p[i] > p[best]) best = i;
   }
   final mine = expected <= p.length ? p[expected - 1] : 1.0;
-  final (sure, unlikely) = strict ? (0.7, 0.1) : (0.85, 0.03);
-  final wrong = best + 1 != expected && p[best] > sure && mine < unlikely;
-  return ToneCheck(expected, best + 1, wrong);
+  return ToneCheck(expected, best + 1, best + 1 != expected && mine < limit);
 }

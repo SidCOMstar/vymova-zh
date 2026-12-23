@@ -15,12 +15,16 @@ import 'package:vymova_zh/src/progress.dart';
 import 'package:vymova_zh/src/pron_score.dart';
 import 'package:vymova_zh/src/select_screen.dart';
 import 'package:vymova_zh/src/talk_screen.dart';
+import 'package:vymova_zh/src/voice_test_screen.dart';
 import 'package:vymova_zh/src/words.dart';
 
 import 'fake_audio.dart';
 
 Future<Progress> _progress() async {
-  SharedPreferences.setMockInitialValues({'check_pronunciation': false});
+  SharedPreferences.setMockInitialValues({
+    'check_pronunciation': false,
+    'voice_asked': true,
+  });
   return Progress.load();
 }
 
@@ -54,6 +58,7 @@ void main() {
       await show(SelectScreen(audio: audio, progress: p));
       await show(StatsScreen(progress: p));
       await show(SettingsScreen(progress: p, audio: AudioService()));
+      await show(VoiceTestScreen(audio: audio, progress: p));
       await show(const RulesScreen());
       await show(DictionaryScreen(progress: p, audio: audio));
       expect(find.textContaining('nǐhǎo'), findsWidgets);

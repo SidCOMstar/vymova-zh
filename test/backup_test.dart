@@ -51,6 +51,8 @@ void main() {
       await p.saveLevelTest(l.id, 80);
     }
     await p.saveRuleBest('shi', 90);
+    await p.setVoiceAsked();
+    await p.setVoiceWords([for (var i = 0; i < 6; i++) List.filled(24, i - 3)]);
     await p.setShowPinyin(false);
     await p.setToneColours(false);
     await p.markLetterDone('A');

@@ -98,6 +98,7 @@ void main() {
 
   test('everything has audio', () {
     final files = [
+      for (final n in ['low', 'high']) 'assets/audio/notes_$n.ogg',
       for (final w in words) ...[
         'assets/audio/w_${w.id}.ogg',
         'assets/audio/s_${w.id}.ogg',
