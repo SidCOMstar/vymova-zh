@@ -31,8 +31,10 @@ flutter build apk --release --target-platform android-arm64
 
 ## Що ще не перевірено
 
-- Тони у двоскладових словах навчено на одному дикторі; на інших голосах
-  точність нижча, тому застосунок зауважує лише впевнені помилки.
+- Тони у двоскладових словах на незнайомих голосах (100 дикторів AISHELL-3)
+  модель вгадує у 70–73% випадків. Тому застосунок зауважує лише впевнені
+  помилки: даремно у 1–2% випадків, але й помічає лише 10–15% чужих тонів.
+  Окремі склади перевіряються надійніше: 87–97%.
 - У реченнях і словах із трьох складів тони не перевіряються.
 - Ліцензію збірки моделі розпізнавання треба з'ясувати до публікації.
 
@@ -42,7 +44,8 @@ flutter build apk --release --target-platform android-arm64
   (CC BY-SA 4.0, 2015), Chen Wang, Yue Tan, Nicolas Vion, Hugo Pierre Lopez.
   Обрізано тишу, вирівняно гучність.
 - Речення: синтез [Kokoro v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) (Apache-2.0).
-- Навчання тонів: Audio-CMN і
-  [mp3-chinese-pinyin-sound](https://github.com/davinfifield/mp3-chinese-pinyin-sound) (public domain).
+- Навчання тонів: Audio-CMN,
+  [mp3-chinese-pinyin-sound](https://github.com/davinfifield/mp3-chinese-pinyin-sound) (public domain),
+  [AISHELL-3](https://www.openslr.org/93/) (Apache-2.0).
 - Розпізнавання: [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0).
 - Читання ієрогліфів: [pypinyin](https://github.com/mozillazg/python-pinyin) (MIT).

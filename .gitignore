@@ -50,3 +50,4 @@ app.*.map.json
 # Модель розпізнавання (завантажує tools/get_asr_model.sh)
 assets/asr/*.onnx
 __pycache__/
+/android/build/
