@@ -4,8 +4,8 @@
 інтернету, безкоштовний, без реклами. Код виріс із
 [Vymova](https://github.com/SidCOMstar/Vymova-app), ліцензія GPL-3.0.
 
-**Стан: прототип 0.19.** 3552 слова: HSK 1–4, увесь HSK 5 і службові слова HSK 6, вісім сторінок піньїню й тонів,
-291 правило граматики з вправами, п'ять довгих статей про будову мови, 87 діалогів. Тексти й озвучку ще не
+**Стан: прототип 0.20.** 3552 слова: HSK 1–4, увесь HSK 5 і службові слова HSK 6, вісім сторінок піньїню й тонів,
+291 правило граматики з вправами, п'ять довгих статей про будову мови, 87 діалогів, вправа з писання 1534 ієрогліфів. Тексти й озвучку ще не
 перевіряв носій мови.
 
 ## Як влаштовано
@@ -16,6 +16,7 @@
 | Оцінка складів за розпізнаним текстом | `lib/src/pron_score.dart`, `char_pinyin.dart` |
 | Тони за висотою голосу | `lib/src/tone.dart`, ваги `tone_model.dart` |
 | Озвучка | `tools/audio/make_audio.py` |
+| Писання ієрогліфів: дані й перевірка рисок, полотно, екрани | `lib/src/strokes.dart`, `writing_pad.dart`, `writing_screen.dart`; дані готує `tools/gen_strokes.py` |
 | Діапазон голосу людини | `lib/src/voice_profile.dart`, `voice_test_screen.dart` |
 | Навчання перевірки тонів | `tools/tones/train.py`, `refs.py` |
 
@@ -51,4 +52,7 @@ flutter build apk --release --target-platform android-arm64
   [mp3-chinese-pinyin-sound](https://github.com/davinfifield/mp3-chinese-pinyin-sound) (public domain),
   [AISHELL-3](https://www.openslr.org/93/) (Apache-2.0).
 - Розпізнавання: [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0).
+- Риски ієрогліфів: [Make Me a Hanzi](https://github.com/skishore/makemeahanzi) через
+  [hanzi-writer-data](https://github.com/chanind/hanzi-writer-data), з шрифтів Arphic
+  (Arphic Public License, текст у `assets/strokes/ARPHICPL.TXT`). Відібрано знаки застосунку, змінено формат файлу.
 - Читання ієрогліфів: [pypinyin](https://github.com/mozillazg/python-pinyin) (MIT).

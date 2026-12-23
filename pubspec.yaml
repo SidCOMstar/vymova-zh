@@ -1,7 +1,7 @@
 name: vymova_zh
 description: "Vymova — offline Chinese learning with pronunciation and tone practice."
 publish_to: 'none'
-version: 0.19.0+20
+version: 0.20.0+21
 
 environment:
   sdk: ^3.14.3
@@ -28,3 +28,4 @@ flutter:
     - assets/audio/
     - assets/images/
     - assets/asr/
+    - assets/strokes/

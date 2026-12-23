@@ -78,7 +78,13 @@ class Backup {
   }
 
   /// Скільки слів почато чи вивчено у файлі.
-  int get words => data.keys.where((k) => k.startsWith('due_')).length;
+  int get words => data.keys
+      .where(
+        (k) =>
+            k.startsWith('due_') &&
+            !k.startsWith('due_${Progress.writingPrefix}'),
+      )
+      .length;
 }
 
 /// Системні вікна «Зберегти файл» і «Відкрити файл» (MainActivity.kt).

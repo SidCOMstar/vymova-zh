@@ -55,6 +55,7 @@ void main() {
     await p.setVoiceWords([for (var i = 0; i < 6; i++) List.filled(24, i - 3)]);
     await p.setShowPinyin(false);
     await p.setToneColours(false);
+    await p.markWritten('我');
     await p.markLetterDone('A');
     await p.markTalkDone('x');
     await p.markRewardsSeen(['x']);

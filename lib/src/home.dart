@@ -17,6 +17,7 @@ import 'talk_screen.dart';
 import 'themes.dart';
 import 'voice_test_screen.dart';
 import 'words.dart';
+import 'writing_screen.dart';
 import 'edition.dart';
 
 /// Головний екран: одна сторінка без прокрутки.
@@ -322,12 +323,29 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 8),
               SizedBox(
                 height: 48,
-                child: OutlinedButton.icon(
-                  onPressed: () => _push(
-                    GrammarListScreen(audio: widget.audio, progress: p),
-                  ),
-                  icon: const Icon(Icons.rule),
-                  label: const Text('Граматика'),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _push(
+                          GrammarListScreen(audio: widget.audio, progress: p),
+                        ),
+                        icon: const Icon(Icons.rule),
+                        label: const _OneLine('Граматика'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _push(
+                          WritingScreen(audio: widget.audio, progress: p),
+                        ),
+                        icon: const Icon(Icons.draw_outlined),
+                        label: const _OneLine('Писати'),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 12),
@@ -362,6 +380,17 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+}
+
+/// Напис кнопки в один рядок; завеликий стискається.
+class _OneLine extends StatelessWidget {
+  const _OneLine(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) =>
+      FittedBox(fit: BoxFit.scaleDown, child: Text(text));
 }
 
 /// Займає весь екран, а коли екран малий чи текст великий, прокручується.
@@ -742,6 +771,11 @@ class _Menu extends StatelessWidget {
             title: const Text('Граматика'),
             onTap: () =>
                 go(GrammarListScreen(audio: audio, progress: progress)),
+          ),
+          ListTile(
+            leading: const Icon(Icons.draw_outlined),
+            title: const Text('Писати ієрогліфи'),
+            onTap: () => go(WritingScreen(audio: audio, progress: progress)),
           ),
           ListTile(
             leading: const Icon(Icons.record_voice_over_outlined),

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,9 +17,11 @@ import 'package:vymova_zh/src/phrases.dart';
 import 'package:vymova_zh/src/progress.dart';
 import 'package:vymova_zh/src/pron_score.dart';
 import 'package:vymova_zh/src/select_screen.dart';
+import 'package:vymova_zh/src/strokes.dart';
 import 'package:vymova_zh/src/talk_screen.dart';
 import 'package:vymova_zh/src/voice_test_screen.dart';
 import 'package:vymova_zh/src/words.dart';
+import 'package:vymova_zh/src/writing_screen.dart';
 
 import 'fake_audio.dart';
 
@@ -80,6 +84,21 @@ void main() {
       }
       for (final t in allTalks) {
         await show(TalkScreen(talk: t, audio: audio, progress: p));
+      }
+      final book = StrokeBook(
+        File('assets/strokes/strokes.txt').readAsStringSync(),
+      );
+      await show(WritingScreen(audio: audio, progress: p));
+      await show(StrokeRulesScreen(book: book));
+      for (final i in writingItems()) {
+        await show(
+          WritingPracticeScreen(
+            items: [i],
+            audio: audio,
+            progress: p,
+            book: book,
+          ),
+        );
       }
       await show(const SizedBox());
       await tester.pump(const Duration(seconds: 3));

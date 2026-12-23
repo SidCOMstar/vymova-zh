@@ -15,6 +15,7 @@ import 'search.dart';
 import 'themes.dart';
 import 'voice_test_screen.dart';
 import 'words.dart';
+import 'writing_screen.dart';
 import 'edition.dart';
 
 /// Нагорода-можливість за повністю вивчену групу.
@@ -166,7 +167,7 @@ const rewards = <String, (String, String)>{
   'pattern11': ('🎯', 'Говоритимеш живими схемами, як місцеві'),
 };
 
-const appVersion = '0.19.0';
+const appVersion = '0.20.0';
 
 List<Word> get allWords => [for (final g in groups) ...g.words];
 
@@ -280,6 +281,25 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     });
   }
 
+  /// Усі ієрогліфи слова по черзі.
+  Future<void> _write(Word w) async {
+    final seen = <String>{};
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => WritingPracticeScreen(
+          items: [
+            for (final (i, c) in hanziOf(w.zh).indexed)
+              if (seen.add(c)) WritingItem(c, w, i),
+          ],
+          audio: widget.audio,
+          progress: widget.progress,
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
   Widget _row(BuildContext context, (WordGroup, Word?) row) {
     final progress = widget.progress;
     final (g, w) = row;
@@ -305,7 +325,11 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
       ),
       title: Text('${w.zh}  ${joinedPinyin(w.pinyin)}', locale: zhLocale),
       subtitle: Text(w.uk),
-      trailing: const Icon(Icons.volume_up),
+      trailing: IconButton(
+        tooltip: 'Як пишеться',
+        icon: const Icon(Icons.draw_outlined),
+        onPressed: () => _write(w),
+      ),
       onTap: () => widget.audio.speakReference(
         w.zh,
         asset: 'assets/audio/w_${w.id}.ogg',
@@ -724,6 +748,10 @@ class StatsScreen extends StatelessWidget {
             '${p.lettersDone.length} / ${letters.length}',
           ),
           _StatRow(
+            'Ієрогліфів умієш писати',
+            '${writingItems().where((i) => p.isWritingLearned(i.char)).length}',
+          ),
+          _StatRow(
             'Тести вимови',
             passedTests.isEmpty ? 'ще не було' : passedTests.join(', '),
           ),
@@ -959,6 +987,15 @@ class RulesScreen extends StatelessWidget {
                 'з пам\'яті. Слова тут не зараховуються: це практика.',
           ),
           section(
+            Icons.draw_outlined,
+            'Писати ієрогліфи',
+            'Спершу дивишся, як ведуть риски, потім обводиш зразок, потім '
+                'пишеш з пам\'яті. Застосунок перевіряє порядок, напрям і '
+                'місце кожної риски, а після двох промахів показує, як треба. '
+                'Знак вивчено, коли написав його з пам\'яті '
+                '${Progress.daysToLearn} різні дні. На слова це не впливає.',
+          ),
+          section(
             Icons.spellcheck,
             'Граматика',
             'Після слів групи йде правило з прикладами, потім вправи й '
@@ -981,7 +1018,9 @@ void showAbout(BuildContext context) {
         'Відкритий код (GPL-3.0).\n\n'
         'Слова й склади: записи носіїв із проєкту Audio Cmn, читають '
         'Yue Tan і Chen Wang (CC BY-SA 4.0). Речення: синтез Kokoro '
-        '(Apache-2.0). Розпізнавання: sherpa-onnx.\n\n'
+        '(Apache-2.0). Розпізнавання: sherpa-onnx. '
+        'Риски ієрогліфів: Make Me a Hanzi, шрифти Arphic '
+        '(Arphic Public License).\n\n'
         'Матеріали ще не перевіряв носій мови.',
       ),
       actions: [

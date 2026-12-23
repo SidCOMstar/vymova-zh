@@ -76,9 +76,14 @@ class Progress {
   /// Слово вдало вимовлене сьогодні. Повтор того самого дня не рахується.
   Future<void> markLearned(String wordId) async {
     if (isDoneForNow(wordId)) return;
+    await _advance(wordId);
+    await _addToDay('study_words', 1);
+  }
+
+  /// Наступний крок повторення.
+  Future<void> _advance(String wordId) async {
     final next = (_step(wordId) + 1).clamp(0, intervals.length - 1);
     await _prefs.setInt('step_$wordId', next);
-    await _addToDay('study_words', 1);
     final day = _today();
     await _prefs.setInt(
       'due_$wordId',
@@ -91,6 +96,21 @@ class Progress {
   }
 
   int learnedCount(Iterable<String> ids) => ids.where(isLearned).length;
+
+  // Писання ієрогліфів повторюється так само, як слова, але окремо від них.
+
+  /// Приставка, щоб ієрогліф не сплутався з id слова.
+  static const writingPrefix = 'hz_';
+
+  bool isWritingStarted(String char) => isStarted('$writingPrefix$char');
+  bool isWritingLearned(String char) => isLearned('$writingPrefix$char');
+  bool isWritingDue(String char) => isDue('$writingPrefix$char');
+
+  /// Знак написано з пам'яті. Повтор того самого дня не рахується.
+  Future<void> markWritten(String char) async {
+    final id = '$writingPrefix$char';
+    if (!isDoneForNow(id)) await _advance(id);
+  }
 
   /// Нагороди, які користувач уже бачив (щоб нову показати першою).
   Set<String> get seenRewards =>
