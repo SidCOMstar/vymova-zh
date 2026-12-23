@@ -66,6 +66,7 @@ class Kokoro:
                     seen[q[:-1]][''.join(p[:-1])] += 1
         self.phones = {k: v.most_common(1)[0][0] for k, v in seen.items()}
         self.phones.setdefault('shei', 'ㄕㄟ')  # 谁: словник знає лише shuí
+        self.phones.setdefault('dei', 'ㄉㄟ')  # 得 «мусити»
         self.phones['o'] = 'ㄡ'  # 哦: з ㄛ модель читає yo
         self.voices = np.fromfile(f / 'voices.bin', 'float32').reshape(103, -1, 1, 256)
         o = ort.SessionOptions()
