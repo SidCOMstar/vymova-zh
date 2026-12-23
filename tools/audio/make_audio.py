@@ -210,6 +210,17 @@ JOINED = {
     '错过': '错 过', '巧克力': 'qiao3 ke4 li4',
     '怎么办': '怎么 办', '的话': 'de4* hua4', '除了': 'chu2 le4*', '一块': 'yi2 kuai4',
     '女朋友': '女 朋友', '大学生': '大学 生', '中学生': '中学 生',
+    # HSK 5, перша частина
+    '急诊': 'ji2 zhen3', '救护车': 'jiu4 hu4 che1', '过敏': 'guo4 min3', '减肥': 'jian3 fei2',
+    '阳台': '阳~ 台', '公寓': 'gong1 yu4', '装修': 'zhuang1 xiu1', '闹钟': 'nao4 zhong1',
+    '拖鞋': 'tuo1 xie2', '火锅': 'huo3 guo1', '烧烤': 'shao1 kao3', '海鲜': 'hai3 xian1',
+    '口味': 'kou3~ wei4', '分手': 'fen1~ shou3', '婚礼': 'hun1 li3', '老公': 'lao3 gong1',
+    '子女': 'zi2 nv3', '外公': 'wai4 gong1', '恭喜': 'gong1 xi3', '陪伴': 'pei2 ban4',
+    '相处': 'xiang1 chu3', '惊喜': 'jing1 xi3', '客户': 'ke4 hu4', '员工': 'yuan2 gong1',
+    '团队': 'tuan2 dui4', '简历': 'jian3 li4', '网络': 'wang3 luo4', '下载': 'xia4~ zai4',
+    '登录': 'deng1 lu4', '账户': 'zhang4 hu4', '删除': 'shan1 chu2', '屏幕': 'ping2 mu4',
+    '鼠标': 'shu3 biao1', '充电': '冲 电', '机器人': 'ji1 qi4 ren2', '留言': 'liu2 yan2',
+    '由此': 'you2 ci3',
 }
 LOW_FIRST = {'表', '少', '早', '奶', '小', '走', '网', 'shou3', 'nv3', 'xiao3', '好', 'er3', 'qiao3', 'duan3', 'jie3',
               '五', '九', '打', '手', '女', 'zao3', 'hao3'}
