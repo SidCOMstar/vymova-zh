@@ -66,6 +66,7 @@ class Kokoro:
                     seen[q[:-1]][''.join(p[:-1])] += 1
         self.phones = {k: v.most_common(1)[0][0] for k, v in seen.items()}
         self.phones.setdefault('shei', 'ㄕㄟ')  # 谁: словник знає лише shuí
+        self.phones['o'] = 'ㄡ'  # 哦: з ㄛ модель читає yo
         self.voices = np.fromfile(f / 'voices.bin', 'float32').reshape(103, -1, 1, 256)
         o = ort.SessionOptions()
         o.intra_op_num_threads = 4
@@ -129,7 +130,7 @@ def save(name, audio, rate):
 
 
 # Слово записане не так, як його вчимо: у слухавку кажуть wéi, а в записі wèi.
-AS_SYLLABLE = {'喂': 'wei2', '背': 'bei1', '数': 'shu3', '假': 'jia3', '当': 'dang1',
+AS_SYLLABLE = {'喂': 'wei2', '划': 'hua2', '背': 'bei1', '数': 'shu3', '假': 'jia3', '当': 'dang1',
                '转': 'zhuan3', '待': 'dai4', '场': 'chang3'}
 
 
@@ -227,8 +228,28 @@ JOINED = {
     '报警': '报 井', '保安': 'bao3 an1', '实验': 'shi2 yan4', '实验室': 'shi2 yan4 shi4',
     '品牌': 'pin3~ pai2', '打包': 'da3 bao1', '盒饭': 'he2 fan4', '牛仔裤': 'niu2 zai3 ku4',
     '分享': 'fen1 xiang3', '完美': 'wan2 mei3', '魅力': 'mei4 li4',
+    # HSK 5, третя частина
+    '日历': 'ri4 利', '台灯': 'tai2 deng1', '吸管': '吸 guan3', '名片': 'ming2 pian4',
+    '领带': 'ling3 dai4', '西装': '吸 zhuang1', '车库': 'che1 库', '书房': 'shu1 fang2',
+    '住址': '住 zhi3', '物业': 'wu4 ye4', '家电': 'jia1 dian4', '二维码': 'er4 wei2 ma3',
+    '便利店': 'bian4 li4 dian4', '酒吧': 'jiu3 ba1', '大象': 'da4 xiang4', '嘉宾': 'jia1 bin1',
+    '志愿者': 'zhi4 yuan4 zhe3', '公务员': 'gong1~ wu4~ 原', '消费者': 'xiao1 fei4 zhe3', '飞行员': 'fei1 xing2 yuan2',
+    '熟人': 'shu2 ren2', '姥爷': 'lao3 ye2*', '大爷': 'da4 ye2*', '大妈': 'da4 ma1',
+    '休闲': 'xiu1~ 嫌', '近年来': 'jin4 nian2 lai2', '年初': 'nian2 chu1', '国庆': 'guo2 qing4',
+    '熬夜': 'ao2 ye4', '时差': 'shi2 cha1', '过期': '过 七', '保质期': '保 志 qi1',
+    '年夜饭': 'nian2 ye4 fan4', '压岁钱': 'ya1 sui4 qian2', '纪念日': 'ji4 nian4 ri4', '合影': 'he2 ying3',
+    '亲朋好友': '亲 peng2 hao2 you3', '亲情': 'qin1~ 情', '歌词': 'ge1 ci2', '开幕式': '开 mu4 shi4',
+    '夜市': 'ye4 世', '开业': '开 夜', '离职': '梨 zhi2', '商务': 'shang1 wu4',
+    '销量': 'xiao1 liang4', '售价': 'shou4 jia4', '促销': 'cu4 xiao1', '折扣': 'zhe2 kou4',
+    '问卷': '问 juan4', '中介': 'zhong1 jie4', '领取': '铃 qu3', '配送': 'pei4 song4',
+    '影视': 'ying3 shi4', '动画': 'dong4 hua4', '纪录片': 'ji4 lu4 pian4', '收看': '收 kan4',
+    '平台': 'ping2 tai2', '在线': 'zai4 xian4', '浏览': 'liu2 懒', '账号': '帐 hao4',
+    '共享': 'gong4 xiang3', '互动': 'hu4 dong4', '电子版': 'dian4 zi2 ban3', '高科技': 'gao1 ke1 ji4',
+    '图书': 'tu2 shu1', '读音': 'du2 因', '造成': 'zao4 cheng2', '唯一': 'wei2 yi1',
+    '胆小': 'dan2 xiao3', '无奈': 'wu2 nai4', '五颜六色': 'wu3 严 liu4 se4', '灰色': 'hui1 se4',
+    '好运': 'hao3 yun4', '刚好': '刚 hao3',
 }
-LOW_FIRST = {'表', '少', '早', '奶', '小', '走', '网', 'shou3', 'nv3', 'xiao3', '好', 'er3', 'qiao3', 'duan3', 'jie3',
+LOW_FIRST = {'保', '表', '少', '早', '奶', '小', '走', '网', 'shou3', 'nv3', 'xiao3', '好', 'er3', 'qiao3', 'duan3', 'jie3',
               '五', '九', '打', '手', '女', 'zao3', 'hao3'}
 
 

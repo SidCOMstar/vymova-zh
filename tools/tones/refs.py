@@ -17,7 +17,7 @@ from train import features  # noqa: E402
 
 NO_REF = {'w_xizao', 'w_xiatian', 'w_binguan',  # вимір збився
           'w_pengyou', 'w_xiaopengyou', 'w_nanpengyou', 'w_nvpengyou',  # yǒu замість легкого you
-          'w_nihao', 'w_bukeqi', 'w_zhongguo', 'w_xingqitian', 'w_dehua', 'w_chule', 'w_shoudao_get', 'w_jihua', 'w_guanli', 'w_qingkuang', 'w_jiaozuo', 'w_chewei', 'w_ke_cough', 'w_diandongche', 'w_laoshi_always', 'w_shuomingshu', 'w_diao', 'w_kuaidi', 'w_hanjia', 'w_zhide', 'w_putonghua', 'w_laji', 'w_laoban', 'w_wudao', 'w_sikao', 'w_qidai', 'w_qiangdiao', 'w_duidai', 'w_weida', 'w_hefa', 'w_luoji', 'w_juda', 'w_lingdao', 'w_nvzi', 'w_zhongyao_herb', 'w_woshou',
+          'w_nihao', 'w_bukeqi', 'w_zhongguo', 'w_xingqitian', 'w_dehua', 'w_chule', 'w_shoudao_get', 'w_jihua', 'w_guanli', 'w_qingkuang', 'w_jiaozuo', 'w_chewei', 'w_ke_cough', 'w_diandongche', 'w_laoshi_always', 'w_shuomingshu', 'w_diao', 'w_kuaidi', 'w_hanjia', 'w_zhide', 'w_putonghua', 'w_laji', 'w_laoban', 'w_shidai', 'w_xuanshou', 'w_wudao', 'w_sikao', 'w_qidai', 'w_qiangdiao', 'w_duidai', 'w_weida', 'w_hefa', 'w_luoji', 'w_juda', 'w_lingdao', 'w_nvzi', 'w_zhongyao_herb', 'w_woshou',
           'w_juede'}  # у записі «dé» чітко другим тоном, а вчимо легкий
 
 
