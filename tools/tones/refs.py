@@ -15,7 +15,8 @@ sys.path.insert(0, str(ROOT / 'tools/audio'))
 from make_audio import numbered, plan  # noqa: E402
 from train import features  # noqa: E402
 
-NO_REF = {'w_pengyou', 'w_xiaopengyou', 'w_nanpengyou', 'w_nvpengyou',  # yǒu замість легкого you
+NO_REF = {'w_xizao', 'w_xiatian', 'w_binguan',  # вимір збився
+          'w_pengyou', 'w_xiaopengyou', 'w_nanpengyou', 'w_nvpengyou',  # yǒu замість легкого you
           'w_nihao', 'w_bukeqi', 'w_zhongguo', 'w_xingqitian',
           'w_juede'}  # у записі «dé» чітко другим тоном, а вчимо легкий
 

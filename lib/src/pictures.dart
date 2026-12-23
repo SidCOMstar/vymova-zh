@@ -39,6 +39,17 @@ const pictureOf = <String, String>{
   'often': 'time',
   'link': 'discussion',
   'world': 'weather',
+  'body3': 'health2',
+  'kitchen': 'food2',
+  'house3': 'home2',
+  'wear': 'clothes',
+  'nature3': 'weather',
+  'compass': 'city',
+  'trip3': 'travel2',
+  'people3': 'verbs',
+  'feel': 'animals',
+  'school3': 'education',
+  'office': 'work3',
 };
 
 /// Id картинок, які пробувати по черзі: своя, потім за [pictureOf].

@@ -145,19 +145,26 @@ JOINED = {
     '走路': '走 路', '公交车': '公 交 车', '打车': '打 车', '机票': '机 票',
     '门票': '门 票', '上网': '上 网', '网上': '网 上', '打开': '打 开',
     '快要': '快 要', '出国': '出 国',
+    '方便面': '方便 面', '矿泉水': '矿 泉 水', '外卖': '外 卖', '冰箱': '冰 箱',
+    '卫生间': 'wei4 sheng1 jian1', '搬家': '搬 家', '小区': '小 区',
+    '短裤': 'duan3 ku4', '大熊猫': '大 熊猫', '开花': '开 花', '高铁': '高 铁',
+    '晚点': 'wan2 dian3', '相机': 'xiang4 ji1', '信用卡': '信用 卡', '银行卡': '银行 卡',
+    '姐妹': 'jie3 mei4', '男生': '男 生', '女生': '女 生', '笔记本': '笔记 本',
+    '邮件': 'you2 jian4', '邮箱': 'you2 xiang1', '网站': '网 站',
+    '休假': 'xiu1~ jia4', '工作日': '工作 日',
     '女朋友': '女 朋友', '大学生': '大学 生', '中学生': '中学 生',
 }
-LOW_FIRST = {'奶', '小', '走', '网', 'shou3', 'nv3', 'xiao3', '好',
+LOW_FIRST = {'奶', '小', '走', '网', 'shou3', 'nv3', 'xiao3', '好', 'duan3', 'jie3',
               '五', '九', '打', '手', '女', 'zao3', 'hao3'}
 
 
 def join_parts(names, words, syllables):
     """Слово з окремих записів: Kokoro псує тони окремих слів. Зірочка після
-    назви: склад легкий, тобто короткий і тихий."""
+    назви: склад легкий, тобто короткий і тихий; «~»: не прискорювати."""
     parts = []
     for n, name in enumerate(names):
         light = name.endswith('*')
-        c = name.rstrip('*')
+        c = name.rstrip('*~')
         a, rate = load(Path(words) / f'{c}.mp3' if is_han(c[0]) else
                        Path(syllables) / f'cmn-{c}.mp3')
         k = rate // 100
@@ -169,6 +176,8 @@ def join_parts(names, words, syllables):
             if c in LOW_FIRST:
                 a = a[:int(len(a) * 0.62)]
             speed = 1.3 if len(c) == 1 or not is_han(c[0]) else 1.1
+            if name.endswith('~'):
+                speed = 1
         else:
             speed = 1.1
         a = np.frombuffer(subprocess.run(
