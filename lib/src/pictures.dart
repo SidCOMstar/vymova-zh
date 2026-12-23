@@ -4,9 +4,15 @@ library;
 /// Група → група, чию картинку показувати, поки немає своєї.
 const pictureOf = <String, String>{
   'hello': 'polite',
-  'people': 'feelings',
+  'people': 'travel',
   'who': 'questions',
   'day': 'time',
+  'how': 'describe',
+  'where': 'city',
+  'clock': 'time',
+  'date': 'weather',
+  'shop': 'money',
+  'study': 'education',
 };
 
 /// Id картинок, які пробувати по черзі: своя, потім за [pictureOf].

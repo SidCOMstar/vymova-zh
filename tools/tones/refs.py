@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).parent))
 from train import features  # noqa: E402
 
-NO_REF = {'w_nihao', 'w_bukeqi', 'w_zhongguo'}
+NO_REF = {'w_nihao', 'w_bukeqi', 'w_zhongguo', 'w_xingqitian'}
 
 
 def main():
@@ -21,7 +21,10 @@ def main():
     files = [(f, f.stem) for p in ('w_*.ogg', 'y_*.ogg') for f in sorted(audio.glob(p))
              if f.stem not in NO_REF]
     with tempfile.TemporaryDirectory() as tmp:
-        names, x = features(files, sys.argv[1] if len(sys.argv) > 1 else 'dart', tmp)
+        names, _, x = features(files, sys.argv[1] if len(sys.argv) > 1 else 'dart', tmp)
+    # Скрипучий голос збиває вимірювання на октаву: такий графік лише заплутає.
+    good = [k for k, r in enumerate(x) if abs(r[1:24] - r[:23]).max() < 6]
+    names, x = [names[k] for k in good], x[good]
     rows = ''.join(f"  '{n}': [{', '.join(f'{v:.1f}' for v in r[:24])}],\n"
                    for n, r in zip(names, x))
     (ROOT / 'lib/src/tone_refs.dart').write_text(
