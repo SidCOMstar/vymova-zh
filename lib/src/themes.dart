@@ -80,6 +80,14 @@ const _allLevelThemes = <LevelTheme>[
     icon: Icons.rocket_launch,
     badge: 'Ракета',
   ),
+  LevelTheme(
+    levelId: '6',
+    name: 'Бірюзова',
+    seed: Color(0xFF00696E),
+    light: Color(0xFFB4E4E2),
+    icon: Icons.workspace_premium,
+    badge: 'Медаль',
+  ),
 ];
 
 LevelTheme themeById(String id) => levelThemes.firstWhere(

@@ -275,6 +275,9 @@ JOINED = {
     '中期': 'zhong1 qi1', '近日': 'jin4 ri4', '前来': 'qian2 lai2', '在内': 'zai4 nei4',
     '本地': 'ben3 di4', '出自': 'chu1 zi4', '没法': 'mei2 fa3', '中华民族': 'zhong1 hua2 min2 zu2',
     '路人': 'lu4 ren2',
+    # HSK 6, службові слова
+    '好不容易': 'hao3 bu4 rong2 yi4', '也好': 'ye2 hao3', '为的是': 'wei4 de4* 室', '较为': '叫 wei2',
+    '那倒是': '那 倒是', '放着': 'fang4~ zhe4*', '一不小心': 'yi2 bu4 xiao3 心',
 }
 LOW_FIRST = {'保', '表', '少', '早', '奶', '小', '走', '网', 'shou3', 'nv3', 'xiao3', '好', 'er3', 'qiao3', 'duan3', 'jie3',
               '五', '九', '打', '手', '女', 'zao3', 'hao3'}
