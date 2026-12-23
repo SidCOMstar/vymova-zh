@@ -129,7 +129,7 @@ def save(name, audio, rate):
 
 
 # Слово записане не так, як його вчимо: у слухавку кажуть wéi, а в записі wèi.
-AS_SYLLABLE = {'喂': 'wei2'}
+AS_SYLLABLE = {'喂': 'wei2', '背': 'bei1'}
 
 
 # Записів цілого слова нема, тож складаємо з частин одного диктора: зі слів
@@ -155,6 +155,21 @@ JOINED = {
     '关机': '关 机', '开机': '开 机', '分开': '分 开', '收到': '收 到', '受到': '受 到',
     '得分': 'de2 fen1', '过节': '过 节', '路边': '路 边', '班级': '班 级',
     '耳机': 'er3 ji1', '关注': 'guan1 zhu4', '身高': '身 高', '难听': '难 听',
+    '父母': 'fu4 mu3', '男士': 'nan2 shi4', '红包': 'hong2 bao1',
+    '晚安': 'wan3 an1', '降温': 'jiang4 wen1', '零下': 'ling2 xia4',
+    '环保': 'huan2 bao3', '互联网': 'hu4 lian2 wang3', '网页': 'wang3 ye4',
+    '网址': 'wang2 zhi3', '网友': 'wang2 you3', '视频': 'shi4 pin2',
+    '短信': 'duan3 xin4', '密码': 'mi4 ma3', '发送': 'fa1 song4',
+    '回复': 'hui2 fu4', '查看': 'cha2 kan4', '查找': 'cha2 zhao3',
+    '打印': 'da3 yin4', '表格': 'biao3 ge2', '身份证': 'shen1 fen4 zheng4',
+    '说明书': 'shuo1 ming2 shu1', '电视剧': '电视 剧', '快递': 'kuai4 di4',
+    '好笑': 'hao3 xiao4', '难忘': 'nan2 wang4', '市区': 'shi4 qu1',
+    '亚洲': 'ya4 zhou1', '十字路口': 'shi2 zi4 lu4 kou3', '停车': 'ting2 che1',
+    '停车场': 'ting2 che1 chang3', '堵车': 'du3 che1', '加油站': 'jia1 you2 zhan4',
+    '交警': 'jiao1~ jing3', '大巴': 'da4 ba1', '乘坐': 'cheng2 zuo4',
+    '大厅': 'da4 ting1', '景点': 'jing2 dian3', '盒子': 'he2 zi4*',
+    '点头': 'dian3 tou2', '体检': 'ti2 jian3', '健身': 'jian4 shen1',
+    '健身房': 'jian4 shen1 fang2', '人数': 'ren2 shu4', '最终': 'zui4 zhong1',
     '错过': '错 过', '巧克力': 'qiao3 ke4 li4',
     '怎么办': '怎么 办', '的话': 'de4* hua4', '除了': 'chu2 le4*', '一块': 'yi2 kuai4',
     '女朋友': '女 朋友', '大学生': '大学 生', '中学生': '中学 生',
@@ -178,7 +193,7 @@ def join_parts(names, words, syllables):
         a = a[on[0]:on[-1]]
         if n + 1 < len(names):
             # Третій тон перед іншим складом низький, без підйому в кінці.
-            if c in LOW_FIRST:
+            if c in LOW_FIRST or c.endswith('3'):
                 a = a[:int(len(a) * 0.62)]
             speed = 1.3 if len(c) == 1 or not is_han(c[0]) else 1.1
             if name.endswith('~'):
