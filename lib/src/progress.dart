@@ -1,0 +1,355 @@
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'backup.dart';
+
+/// Прогрес зберігається лише на телефоні.
+/// Для кожного слова: коли вивчене і на якому кроці повторення воно зараз.
+class Progress {
+  Progress(this._prefs);
+
+  final SharedPreferences _prefs;
+
+  static Future<Progress> load() async =>
+      Progress(await SharedPreferences.getInstance());
+
+  /// Через скільки днів слово з'явиться знову після кожного вдалого дня.
+  /// Перші 3 дні поспіль слово вчимо щодня, на 3-й день воно вивчене,
+  /// далі повторюємо все рідше.
+  static const intervals = [1, 1, 4, 10, 21, 45];
+
+  /// Скільки днів поспіль треба вимовити слово, щоб воно стало вивченим.
+  static const daysToLearn = 3;
+
+  /// Скільки днів можна прострочити повторення без наслідків.
+  static const graceDays = 3;
+
+  /// Потім слово відступає на крок назад, і ще на крок за кожні стільки днів.
+  static const forgetDays = 14;
+
+  DateTime? _date(String key) {
+    final ms = _prefs.getInt(key);
+    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
+  static DateTime _today() {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day);
+  }
+
+  /// Крок слова з урахуванням забування: прострочене слово поволі відступає
+  /// назад, а не скидається одразу. -1: не вчили або зовсім забуте.
+  int _step(String wordId) {
+    final due = dueDate(wordId);
+    if (due == null) return -1;
+    final step = _prefs.getInt('step_$wordId') ?? 0;
+    final late = DateTime.now().difference(due).inDays - graceDays;
+    if (late <= 0) return step;
+    final left = step - 1 - (late - 1) ~/ forgetDays;
+    return left < 0 ? -1 : left;
+  }
+
+  /// Слово вже почали вчити і ще не забули.
+  bool isStarted(String wordId) => _step(wordId) >= 0;
+
+  /// Скільки вдалих днів у слова (0, якщо ще не вчили або закинули).
+  int daysDone(String wordId) => _step(wordId) + 1;
+
+  /// Вивчене: вимовлене щонайменше [daysToLearn] різні дні.
+  bool isLearned(String wordId) => daysDone(wordId) >= daysToLearn;
+
+  DateTime? dueDate(String wordId) => _date('due_$wordId');
+
+  /// Слово сьогодні чекає на повторення.
+  bool isDue(String wordId) {
+    final due = dueDate(wordId);
+    return due != null && isStarted(wordId) && !due.isAfter(DateTime.now());
+  }
+
+  /// Сьогодні слово вже пройдене, наступний раз пізніше.
+  bool isDoneForNow(String wordId) => isStarted(wordId) && !isDue(wordId);
+
+  /// Слово вдало вимовлене сьогодні. Повтор того самого дня не рахується.
+  Future<void> markLearned(String wordId) async {
+    if (isDoneForNow(wordId)) return;
+    final next = (_step(wordId) + 1).clamp(0, intervals.length - 1);
+    await _prefs.setInt('step_$wordId', next);
+    await _addToDay('study_words', 1);
+    final day = _today();
+    await _prefs.setInt(
+      'due_$wordId',
+      DateTime(
+        day.year,
+        day.month,
+        day.day + intervals[next],
+      ).millisecondsSinceEpoch,
+    );
+  }
+
+  int learnedCount(Iterable<String> ids) => ids.where(isLearned).length;
+
+  /// Нагороди, які користувач уже бачив (щоб нову показати першою).
+  Set<String> get seenRewards =>
+      (_prefs.getStringList('seen_rewards') ?? const []).toSet();
+  Future<void> markRewardsSeen(Iterable<String> ids) =>
+      _prefs.setStringList('seen_rewards', {...seenRewards, ...ids}.toList());
+
+  /// Пройдені сторінки розділу «Піньїнь і тони».
+  Set<String> get lettersDone =>
+      (_prefs.getStringList('letters_done') ?? const []).toSet();
+  Future<void> markLetterDone(String char) =>
+      _prefs.setStringList('letters_done', {...lettersDone, char}.toList());
+
+  /// Пройдені набори речень і діалоги (розділ «Речення та діалоги»).
+  Set<String> get talksDone =>
+      (_prefs.getStringList('talks_done') ?? const []).toSet();
+  Future<void> markTalkDone(String id) =>
+      _prefs.setStringList('talks_done', {...talksDone, id}.toList());
+
+  /// Найкращий результат тесту вимови рівня (0–100), null = не проходив.
+  int? levelTestBest(String levelId) => _prefs.getInt('level_test_$levelId');
+  Future<void> saveLevelTest(String levelId, int score) async {
+    if (score > (levelTestBest(levelId) ?? -1)) {
+      await _prefs.setInt('level_test_$levelId', score);
+    }
+  }
+
+  /// Найкращий результат вправ до правила граматики (0–100).
+  int? ruleBest(String ruleId) => _prefs.getInt('rule_$ruleId');
+  Future<void> saveRuleBest(String ruleId, int score) async {
+    if (score > (ruleBest(ruleId) ?? -1)) {
+      await _prefs.setInt('rule_$ruleId', score);
+    }
+  }
+
+  /// Піньїнь над ієрогліфами.
+  bool get showPinyin => _prefs.getBool('show_pinyin') ?? true;
+  Future<void> setShowPinyin(bool value) =>
+      _prefs.setBool('show_pinyin', value);
+
+  /// Колір ієрогліфа за тоном.
+  bool get toneColours => _prefs.getBool('tone_colours') ?? true;
+  Future<void> setToneColours(bool value) =>
+      _prefs.setBool('tone_colours', value);
+
+  /// Рівень, з якого йде план (після зданого тесту можна перейти далі).
+  /// null = за планом з першого рівня.
+  String? get startLevel => _prefs.getString('start_level');
+  Future<void> setStartLevel(String? id) => id == null
+      ? _prefs.remove('start_level')
+      : _prefs.setString('start_level', id);
+
+  /// Обрані групи слів (порожньо = далі за планом).
+  Set<String> get selectedGroups =>
+      (_prefs.getStringList('selected_groups') ?? const []).toSet();
+  Future<void> setSelectedGroups(Set<String> ids) =>
+      _prefs.setStringList('selected_groups', ids.toList());
+
+  /// Автоматичний запис через секунду після еталону.
+  bool get autoRecord => _prefs.getBool('auto_record') ?? true;
+  Future<void> setAutoRecord(bool value) =>
+      _prefs.setBool('auto_record', value);
+
+  /// Підказка розпізнавача після запису («Почуто: …»).
+  bool get checkPronunciation => _prefs.getBool('check_pronunciation') ?? true;
+  Future<void> setCheckPronunciation(bool value) =>
+      _prefs.setBool('check_pronunciation', value);
+
+  // ---------- Статистика ----------
+
+  /// Ключ дня: 2026-12-14.
+  static String dayKey(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-'
+      '${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
+
+  Map<String, int> _dayMap(String key) {
+    final raw = _prefs.getString(key);
+    if (raw == null) return {};
+    try {
+      return (jsonDecode(raw) as Map<String, dynamic>).map(
+        (k, v) => MapEntry(k, (v as num).toInt()),
+      );
+    } on FormatException {
+      return {};
+    }
+  }
+
+  Future<void> _addToDay(String key, int amount, [DateTime? day]) async {
+    if (amount <= 0) return;
+    final map = _dayMap(key);
+    final k = dayKey(day ?? DateTime.now());
+    map[k] = (map[k] ?? 0) + amount;
+    // Зберігаємо лише останній рік.
+    if (map.length > 400) {
+      final keys = map.keys.toList()..sort();
+      for (final old in keys.take(map.length - 400)) {
+        map.remove(old);
+      }
+    }
+    await _prefs.setString(key, jsonEncode(map));
+  }
+
+  /// Секунди тренувань по днях.
+  Map<String, int> get studySeconds => _dayMap('study_secs');
+
+  /// Скільки слів вдало вимовлено по днях (повтор того самого дня не рахується).
+  Map<String, int> get studyWords => _dayMap('study_words');
+
+  /// Додати час тренування (секунди) до сьогоднішнього дня.
+  Future<void> addStudyTime(int seconds, [DateTime? day]) =>
+      _addToDay('study_secs', seconds, day);
+
+  /// Скільки хвилин тренувань було в цей день.
+  int minutesOn(DateTime day) =>
+      ((studySeconds[dayKey(day)] ?? 0) / 60).round();
+
+  int get totalMinutes =>
+      (studySeconds.values.fold(0, (a, b) => a + b) / 60).round();
+
+  /// День зараховується в серію, якщо тренувався хоча б хвилину
+  /// або вимовив хоч одне слово.
+  static const streakSeconds = 60;
+
+  Set<String> get activeDays => {
+    for (final e in studySeconds.entries)
+      if (e.value >= streakSeconds) e.key,
+    for (final e in studyWords.entries)
+      if (e.value > 0) e.key,
+  };
+
+  /// Скільки днів поспіль займаєшся. Якщо сьогодні ще не займався,
+  /// серія від учора ще жива.
+  int currentStreak([DateTime? now]) {
+    final days = activeDays;
+    final today = now ?? DateTime.now();
+    var d = DateTime(today.year, today.month, today.day);
+    if (!days.contains(dayKey(d))) {
+      d = DateTime(d.year, d.month, d.day - 1);
+    }
+    var n = 0;
+    while (days.contains(dayKey(d))) {
+      n++;
+      d = DateTime(d.year, d.month, d.day - 1);
+    }
+    return n;
+  }
+
+  /// Найдовша серія днів за весь час.
+  int get bestStreak {
+    final days = activeDays.toList()..sort();
+    var best = 0;
+    var run = 0;
+    DateTime? prev;
+    for (final k in days) {
+      final d = DateTime.parse(k);
+      run = prev != null && DateTime(prev.year, prev.month, prev.day + 1) == d
+          ? run + 1
+          : 1;
+      if (run > best) best = run;
+      prev = d;
+    }
+    return best;
+  }
+
+  // ---------- Збереження у файл ----------
+
+  static final _wordKey = RegExp(r'^(step|due)_.{1,80}$');
+  static final _scoreKey = RegExp(r'^(level_test|rule)_.{1,80}$');
+  static final _dayKey = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+  static const _listKeys = {
+    'seen_rewards',
+    'letters_done',
+    'talks_done',
+    'selected_groups',
+    'themes_unlocked',
+  };
+  static const _boolKeys = {
+    'auto_record',
+    'check_pronunciation',
+    'show_pinyin',
+    'tone_colours',
+  };
+  static const _textKeys = {'start_level', 'theme'};
+  static const _dayMapKeys = {'study_secs', 'study_words'};
+
+  /// Значення з файлу, якщо воно справді може бути в прогресі, інакше null.
+  static Object? validValue(String key, Object? value) {
+    if (_wordKey.hasMatch(key)) {
+      if (value is! int || value < 0) return null;
+      final max = key.startsWith('step_')
+          ? intervals.length - 1
+          : DateTime(2100).millisecondsSinceEpoch;
+      return value <= max ? value : null;
+    }
+    if (_scoreKey.hasMatch(key)) {
+      return value is int && value >= 0 && value <= 100 ? value : null;
+    }
+    if (_boolKeys.contains(key)) return value is bool ? value : null;
+    if (_textKeys.contains(key)) return value is String ? value : null;
+    if (_listKeys.contains(key)) {
+      return value is List && value.every((e) => e is String)
+          ? value.cast<String>()
+          : null;
+    }
+    if (_dayMapKeys.contains(key) && value is String) {
+      try {
+        final map = jsonDecode(value);
+        final ok =
+            map is Map<String, dynamic> &&
+            map.entries.every(
+              (e) =>
+                  _dayKey.hasMatch(e.key) &&
+                  e.value is int &&
+                  (e.value as int) >= 0,
+            );
+        return ok ? value : null;
+      } on FormatException {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  Map<String, Object> exportData() => {
+    for (final key in _prefs.getKeys()) key: ?validValue(key, _prefs.get(key)),
+  };
+
+  /// Замінює весь прогрес на [data] (уже перевірені [validValue]).
+  Future<void> importData(Map<String, Object> data) async {
+    final old = exportData().keys.toList();
+    await BackupFiles.replaceInts(old, {
+      for (final MapEntry(:key, :value) in data.entries)
+        if (value is int) key: value,
+    });
+    await _prefs.reload();
+    for (final MapEntry(:key, :value) in data.entries) {
+      switch (value) {
+        case bool():
+          await _prefs.setBool(key, value);
+        case String():
+          await _prefs.setString(key, value);
+        case List<String>():
+          await _prefs.setStringList(key, value);
+      }
+    }
+  }
+
+  // ---------- Кольори ----------
+
+  /// Відкриті кольорові теми (id рівнів). Раз відкрита тема не зникає.
+  Set<String> get unlockedThemes => {
+    '1',
+    ...?_prefs.getStringList('themes_unlocked'),
+  };
+  Future<void> unlockThemes(Iterable<String> ids) => _prefs.setStringList(
+    'themes_unlocked',
+    {...unlockedThemes, ...ids}.toList(),
+  );
+
+  /// Обрана тема. null = автоматично: колір найвищого відкритого рівня.
+  String? get chosenTheme => _prefs.getString('theme');
+  Future<void> setChosenTheme(String? id) =>
+      id == null ? _prefs.remove('theme') : _prefs.setString('theme', id);
+}

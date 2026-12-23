@@ -1,0 +1,700 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import 'audio.dart';
+import 'grammar.dart';
+import 'grammar_screen.dart';
+import 'hanzi_text.dart';
+import 'phrases.dart';
+import 'pinyin.dart';
+import 'pron_score.dart';
+import 'progress.dart';
+import 'tone_graph.dart';
+import 'tone_refs.dart';
+import 'words.dart';
+import 'study_time.dart';
+import 'voice_take.dart';
+
+const requiredRepeats = 3;
+
+enum _Stage { word, sentence }
+
+enum _Phase { idle, reference, getReady, recording, playback, review }
+
+/// Урок: кожне слово треба вимовити 3 рази, потім сказати його в реченні.
+///
+/// Цикл одного повтору: еталон → через 1 с сам вмикається запис →
+/// запис зупиняється після паузи в мовленні (або кнопкою «Готово») →
+/// одразу звучить мій запис і еталон → «Так, звучить» або «Ще раз».
+class LessonScreen extends StatefulWidget {
+  const LessonScreen({
+    super.key,
+    required this.title,
+    required this.words,
+    required this.audio,
+    required this.progress,
+  });
+
+  final String title;
+  final List<Word> words;
+  final AudioService audio;
+  final Progress progress;
+
+  @override
+  State<LessonScreen> createState() => _LessonScreenState();
+}
+
+class _LessonScreenState extends State<LessonScreen>
+    with StudyTime<LessonScreen> {
+  @override
+  Progress? get studyProgress => widget.progress;
+
+  late List<Word> _words = widget.words;
+  int _index = 0;
+  _Stage _stage = _Stage.word;
+  int _repeats = 0;
+  _Phase _phase = _Phase.idle;
+  final List<Word> _skipped = [];
+
+  /// Кожен новий цикл збільшує лічильник; старий цикл бачить це і зупиняється.
+  int _cycle = 0;
+  late final _take = VoiceTake(widget.audio);
+  final _taps = TapGuard();
+
+  /// Підказка розпізнавача для останнього запису.
+  PronResult? _result;
+  bool _checking = false;
+
+  Word get _word => _words[_index];
+  String get _target => _stage == _Stage.sentence ? _word.sentence : _word.zh;
+
+  /// Вбудований запис для поточного слова чи речення.
+  String get _targetAsset =>
+      'assets/audio/${_stage == _Stage.sentence ? 's' : 'w'}_${_word.id}.ogg';
+
+  @override
+  void initState() {
+    super.initState();
+    widget.audio.hidden.addListener(_onHidden);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _start());
+  }
+
+  /// Застосунок згорнули: вправу зупиняємо, після повернення
+  /// користувач сам натисне кнопку.
+  void _onHidden() {
+    if (!widget.audio.hidden.value) return;
+    if (_phase == _Phase.idle || _phase == _Phase.review) return;
+    _cancelCycle();
+    _setPhase(_Phase.idle);
+  }
+
+  /// Сьогодні слово вже пройдене, наступне повторення пізніше.
+  bool _done(Word w) => widget.progress.isDoneForNow(w.id);
+
+  /// Якщо частину групи вже вивчено, питаємо: продовжити чи почати спочатку.
+  Future<void> _start() async {
+    final left = widget.words.where((w) => !_done(w)).toList();
+    final done = widget.words.length - left.length;
+    if (done > 0 && left.isNotEmpty) {
+      final again = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => AlertDialog(
+          title: const Text('Продовжимо?'),
+          content: Text(
+            'Сьогодні вже пройдено $done з ${widget.words.length} слів. '
+            'Лишилося ${left.length}.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Почати з початку'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Продовжити далі'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted) return;
+      if (again == false) setState(() => _words = left);
+    }
+    await _runCycle();
+  }
+
+  bool _alive(int cycle) => mounted && cycle == _cycle;
+
+  void _setPhase(_Phase phase) {
+    if (mounted) setState(() => _phase = phase);
+  }
+
+  Future<void> _cancelCycle() async {
+    _cycle++;
+    await Future.wait([_take.cancel(), widget.audio.stopAll()]);
+  }
+
+  /// Еталон, потім (якщо ввімкнено) автоматичний запис.
+  Future<void> _runCycle() async {
+    await _cancelCycle();
+    final cycle = _cycle;
+    await widget.audio.deleteLast();
+    _clearResult();
+    _setPhase(_Phase.reference);
+    await widget.audio.speakReference(_target, asset: _targetAsset);
+    if (!_alive(cycle)) return;
+    if (!widget.progress.autoRecord) {
+      _setPhase(_Phase.idle);
+      return;
+    }
+    _setPhase(_Phase.getReady);
+    await Future<void>.delayed(const Duration(seconds: 1));
+    if (!_alive(cycle)) return;
+    await _record(cycle);
+  }
+
+  Future<void> _record(int cycle) async {
+    if (!await micAllowed(context, widget.audio)) {
+      if (_alive(cycle)) _setPhase(_Phase.idle);
+      return;
+    }
+    if (!_alive(cycle)) return;
+    _clearResult();
+    final path = await _take.record(
+      max: Duration(seconds: _stage == _Stage.sentence ? 8 : 4),
+      silentTicks: 12,
+      onStarted: () => _setPhase(_Phase.recording),
+    );
+    if (!_alive(cycle)) return;
+    if (path == null) {
+      _setPhase(_Phase.idle);
+      return;
+    }
+    unawaited(_check(path));
+    await _playback(cycle);
+  }
+
+  int _checkId = 0;
+
+  void _clearResult() {
+    _checkId++;
+    if (_result == null && !_checking) return;
+    if (mounted) {
+      setState(() {
+        _result = null;
+        _checking = false;
+      });
+    }
+  }
+
+  /// Розпізнавання йде паралельно з програванням запису й еталону.
+  Future<void> _check(String path) async {
+    if (!widget.progress.checkPronunciation) return;
+    setState(() => _checking = true);
+    final take = ++_checkId;
+    final result = await widget.audio.pronunciation.check(
+      path,
+      _target,
+      _stage == _Stage.sentence ? _word.sentencePinyin : _word.pinyin,
+    );
+    // Перевірка належить запису, а не програванню: якщо тим часом натиснули
+    // «Послухати ще раз», підказку все одно показуємо.
+    if (!mounted || take != _checkId) return;
+    setState(() {
+      _checking = false;
+      _result = result;
+    });
+  }
+
+  Future<void> _playback(int cycle) async {
+    _setPhase(_Phase.playback);
+    await widget.audio.playMineThenReference(_target, asset: _targetAsset);
+    if (!_alive(cycle)) return;
+    _setPhase(_Phase.review);
+  }
+
+  /// Велика кнопка: почати запис, закінчити запис або послухати ще раз.
+  Future<void> _mainButton() async {
+    switch (_phase) {
+      case _Phase.recording:
+        _take.finish();
+      case _Phase.idle:
+      case _Phase.reference:
+      case _Phase.getReady:
+        await _cancelCycle();
+        await _record(_cycle);
+      case _Phase.review:
+      case _Phase.playback:
+        await _cancelCycle();
+        await _playback(_cycle);
+    }
+  }
+
+  /// Еталон ще раз. Після нього вертаємося туди, де були: якщо запис уже
+  /// є, його й далі можна зарахувати.
+  Future<void> _reference() async {
+    final back = _phase;
+    if (back != _Phase.idle && back != _Phase.review) return;
+    await _cancelCycle();
+    final cycle = _cycle;
+    _setPhase(_Phase.reference);
+    await widget.audio.speakReference(_target, asset: _targetAsset);
+    if (_alive(cycle)) _setPhase(back);
+  }
+
+  Future<void> _accept() => _taps.run(() async {
+    if (_phase != _Phase.review) return;
+    _setPhase(_Phase.reference);
+    await _cancelCycle();
+    await widget.audio.deleteLast();
+    if (!mounted) return;
+    if (_stage == _Stage.word) {
+      setState(() {
+        _repeats++;
+        if (_repeats >= requiredRepeats) _stage = _Stage.sentence;
+      });
+      unawaited(_runCycle());
+      return;
+    }
+    await widget.progress.markLearned(_word.id);
+    await _next();
+  });
+
+  Future<void> _cantSpeakNow() => _taps.run(() async {
+    await _cancelCycle();
+    _skipped.add(_word);
+    await _next();
+  });
+
+  /// Групи, усі слова яких були в цьому уроці (повторення мішає різні).
+  List<WordGroup> get _lessonGroups {
+    final ids = widget.words.map((w) => w.id).toSet();
+    return groups
+        .where((g) => g.words.every((w) => ids.contains(w.id)))
+        .toList();
+  }
+
+  /// Діалог, для якого слова цих груп головні.
+  static Talk? _talkFor(List<WordGroup> gs) {
+    final ids = gs.map((g) => g.id).toSet();
+    for (final t in dialogues) {
+      if (ids.contains(t.groups.first)) return t;
+    }
+    return null;
+  }
+
+  Future<void> _next() async {
+    await widget.audio.deleteLast();
+    if (!mounted) return;
+    if (_index + 1 >= _words.length) {
+      final rules = [for (final g in _lessonGroups) ...rulesOfGroup(g.id)];
+      final talk = _talkFor(_lessonGroups);
+      final next = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Слова пройдено ↺'),
+          content: Text(
+            _skipped.isEmpty
+                ? 'Усі слова вимовлені. Повторення завтра.'
+                : 'Без вимови лишилося: ${_skipped.map((w) => w.zh).join(', ')}. '
+                      'Вони не зараховані — повернись до них, коли зможеш говорити.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(rules.isEmpty ? 'Добре' : 'На сьогодні досить'),
+            ),
+            if (rules.isNotEmpty)
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('До граматики'),
+              ),
+          ],
+        ),
+      );
+      if (!mounted) return;
+      if (next != true) {
+        Navigator.pop(context);
+        return;
+      }
+      await Navigator.pushReplacement(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => RuleScreen(
+            queue: rules,
+            audio: widget.audio,
+            progress: widget.progress,
+            dialogue: talk,
+          ),
+        ),
+      );
+      return;
+    }
+    setState(() {
+      _index++;
+      _stage = _Stage.word;
+      _repeats = 0;
+    });
+    unawaited(_runCycle());
+  }
+
+  @override
+  void dispose() {
+    widget.audio.hidden.removeListener(_onHidden);
+    _cancelCycle();
+    widget.audio.deleteLast();
+    super.dispose();
+  }
+
+  String get _status => switch (_phase) {
+    _Phase.reference => 'Слухай еталон…',
+    _Phase.getReady => 'Приготуйся…',
+    _Phase.recording => 'Говори! Запис зупиниться сам після паузи',
+    _Phase.playback => 'Твій запис, потім еталон',
+    _Phase.review => 'Звучить як еталон?',
+    _Phase.idle => 'Натисни мікрофон і говори',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final word = _word;
+    final isSentence = _stage == _Stage.sentence;
+    final canListen = _phase == _Phase.idle || _phase == _Phase.review;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('${widget.title} ${_index + 1}/${_words.length}'),
+        actions: [
+          IconButton(
+            tooltip: 'Не можу зараз говорити',
+            onPressed: _cantSpeakNow,
+            icon: const Icon(Icons.skip_next),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              LinearProgressIndicator(
+                value:
+                    (_index + (isSentence ? 0.75 : _repeats / 4)) /
+                    _words.length,
+              ),
+              const SizedBox(height: 16),
+              // Картка слова (стопка карток, як на ескізі)
+              Expanded(
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      top: 10,
+                      left: 8,
+                      right: 8,
+                      child: Card(color: scheme.surfaceContainerHigh),
+                    ),
+                    Positioned.fill(
+                      bottom: 10,
+                      child: Card(
+                        elevation: 2,
+                        child: Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: _Centered(
+                            children: [
+                              if (!isSentence) ...[
+                                HanziText(word.zh, word.pinyin, size: 56),
+                                const SizedBox(height: 12),
+                                Text(
+                                  word.uk,
+                                  textAlign: TextAlign.center,
+                                  style: theme.textTheme.titleMedium,
+                                ),
+                              ] else ...[
+                                Text(
+                                  'Тепер у реченні',
+                                  textAlign: TextAlign.center,
+                                  style: theme.textTheme.labelLarge,
+                                ),
+                                const SizedBox(height: 12),
+                                HanziText(
+                                  word.sentence,
+                                  word.sentencePinyin,
+                                  size: 32,
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  word.sentenceUk,
+                                  textAlign: TextAlign.center,
+                                  style: theme.textTheme.titleMedium,
+                                ),
+                                if (word.literal != null)
+                                  Text(
+                                    'дослівно: ${word.literal}',
+                                    textAlign: TextAlign.center,
+                                    style: theme.textTheme.bodySmall,
+                                  ),
+                              ],
+                              if (_checking || _result != null) ...[
+                                const SizedBox(height: 16),
+                                HeardLine(
+                                  checking: _checking,
+                                  result: _result,
+                                  reference: isSentence
+                                      ? null
+                                      : toneRefs['w_${word.id}'],
+                                ),
+                              ],
+                              if (word.tip != null) ...[
+                                const SizedBox(height: 16),
+                                Text(
+                                  'Підказка: ${word.tip}',
+                                  textAlign: TextAlign.center,
+                                  style: theme.textTheme.bodyMedium,
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (!isSentence)
+                Text(
+                  'Повтори: $_repeats з $requiredRepeats',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleMedium,
+                ),
+              const SizedBox(height: 4),
+              SizedBox(
+                height: 48,
+                child: _phase == _Phase.recording
+                    ? TextButton.icon(
+                        onPressed: _mainButton,
+                        style: TextButton.styleFrom(
+                          foregroundColor: scheme.error,
+                        ),
+                        icon: const Icon(Icons.fiber_manual_record),
+                        label: const Text('Говори! Торкнись, щоб закінчити'),
+                      )
+                    : _phase == _Phase.review
+                    ? TextButton.icon(
+                        onPressed: _mainButton,
+                        icon: const Icon(Icons.hearing),
+                        label: const Text(
+                          'Звучить як еталон? Послухати ще раз',
+                        ),
+                      )
+                    : Center(
+                        child: Text(
+                          _status,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyLarge,
+                        ),
+                      ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  Flexible(
+                    child: RoundButton(
+                      icon: Icons.volume_up,
+                      label: 'Еталон',
+                      onPressed: canListen ? _reference : null,
+                    ),
+                  ),
+                  Flexible(
+                    child: RoundButton(
+                      icon: _phase == _Phase.idle ? Icons.mic : Icons.replay,
+                      label: _phase == _Phase.idle ? 'Говорити' : 'Ще раз',
+                      onPressed: switch (_phase) {
+                        _Phase.idle => _mainButton,
+                        _Phase.review => _runCycle,
+                        _ => null,
+                      },
+                    ),
+                  ),
+                  Flexible(
+                    child: RoundButton(
+                      icon: Icons.check,
+                      label: 'Правильно',
+                      big: true,
+                      onPressed: _phase == _Phase.review ? _accept : null,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class RoundButton extends StatelessWidget {
+  const RoundButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.big = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onPressed;
+  final bool big;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = big ? 72.0 : 64.0;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: size,
+          height: size,
+          child: IconButton.filledTonal(
+            onPressed: onPressed,
+            iconSize: big ? 40 : 28,
+            icon: Icon(icon),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(label, textAlign: TextAlign.center),
+      ],
+    );
+  }
+}
+
+/// Вміст картки: по центру, а якщо не вміщається, прокручується.
+class _Centered extends StatelessWidget {
+  const _Centered({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => SingleChildScrollView(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: box.maxHeight),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        ),
+      ),
+    ),
+  );
+}
+
+/// «Почуто: …», тони й графік висоти голосу. Це підказка, а не вирок.
+class HeardLine extends StatelessWidget {
+  const HeardLine({
+    super.key,
+    required this.checking,
+    required this.result,
+    this.reference,
+  });
+
+  final bool checking;
+  final PronResult? result;
+
+  /// Крива тону еталона, якщо вона є.
+  final List<double>? reference;
+
+  /// Лише тон одного складу, без розпізнавання.
+  static bool _toneOnly(PronResult r) => r.heard.isEmpty && r.score > 0;
+
+  static String? toneText(PronResult r) {
+    if (r.tones.isEmpty) return null;
+    if (!r.toneWrong) {
+      return r.tones.length == 1 ? 'Тон правильний' : 'Тони правильні';
+    }
+    return [
+      for (final (i, t) in r.tones.indexed)
+        if (t.wrong)
+          '${r.tones.length > 1 ? 'Склад ${i + 1}: т' : 'Т'}реба '
+              '${toneName(t.expected)}, а схоже на ${toneName(t.heard)}',
+    ].join('. ');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final r = result;
+    if (checking || r == null) {
+      return Text(
+        'Перевіряю вимову…',
+        textAlign: TextAlign.center,
+        style: theme.textTheme.bodyMedium,
+      );
+    }
+    final (icon, color, label) = switch (r.verdict) {
+      PronVerdict.good => (
+        Icons.check_circle,
+        Colors.green.shade700,
+        'Зрозуміло',
+      ),
+      PronVerdict.close => (Icons.help, Colors.orange.shade800, 'Майже'),
+      PronVerdict.bad => (Icons.cancel, theme.colorScheme.error, 'Не схоже'),
+    };
+    final toneOnly = _toneOnly(r);
+    final tones = toneText(r);
+    final text = toneOnly
+        ? tones ?? ''
+        : r.heard.isEmpty
+        ? 'Слів не почуто. Скажи голосніше'
+        : '$label ${r.score}%. Почуто: «${r.heard}»';
+    // Якщо слова не розібрати, говорити про тони зарано.
+    final showTones =
+        !toneOnly && tones != null && r.verdict != PronVerdict.bad;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              toneOnly && r.toneWrong ? Icons.help : icon,
+              color: toneOnly && r.toneWrong ? Colors.orange.shade800 : color,
+              size: 22,
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                text,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: toneOnly && r.toneWrong
+                      ? Colors.orange.shade800
+                      : color,
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (showTones)
+          Text(
+            tones,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: r.toneWrong ? Colors.orange.shade800 : null,
+            ),
+          ),
+        if (r.contour != null && (showTones || toneOnly)) ...[
+          const SizedBox(height: 4),
+          ToneGraph(mine: r.contour!, reference: reference, wrong: r.toneWrong),
+        ],
+      ],
+    );
+  }
+}

@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+"""Криві тонів еталонів для графіка: python3 tools/tones/refs.py [dart]
+
+Бере assets/audio/w_*.ogg і y_*.ogg, пише lib/src/tone_refs.dart. Запускати
+після make_audio.py. Слова, озвучені синтезом, пропускаємо (NO_REF): тони
+окремого слова Kokoro вимовляє неточно.
+"""
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).parent))
+from train import features  # noqa: E402
+
+NO_REF = {'w_nihao', 'w_bukeqi', 'w_zhongguo'}
+
+
+def main():
+    audio = ROOT / 'assets/audio'
+    files = [(f, f.stem) for p in ('w_*.ogg', 'y_*.ogg') for f in sorted(audio.glob(p))
+             if f.stem not in NO_REF]
+    with tempfile.TemporaryDirectory() as tmp:
+        names, x = features(files, sys.argv[1] if len(sys.argv) > 1 else 'dart', tmp)
+    rows = ''.join(f"  '{n}': [{', '.join(f'{v:.1f}' for v in r[:24])}],\n"
+                   for n, r in zip(names, x))
+    (ROOT / 'lib/src/tone_refs.dart').write_text(
+        '// Згенеровано tools/tones/refs.py, не редагувати.\n\n'
+        '/// Висота голосу еталона: 24 точки, півтони від середини.\n'
+        'const toneRefs = <String, List<double>>{\n' + rows + '};\n', encoding='utf8')
+    print(len(names), 'кривих, без кривої:', {s for _, s in files} - set(names))
+
+
+if __name__ == '__main__':
+    main()

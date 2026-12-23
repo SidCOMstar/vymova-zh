@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Резервна копія Google (Android 11 і старші). Копіюється прогрес.
+     Модель розпізнавання (files/asr) ні: вона є в самому застосунку, а з нею
+     копія перевищує ліміт 25 МБ, і Android не зберігає нічого. -->
+<full-backup-content>
+    <exclude domain="file" path="asr/"/>
+</full-backup-content>

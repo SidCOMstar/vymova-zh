@@ -1,0 +1,835 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'audio.dart';
+import 'backup.dart';
+import 'hanzi_text.dart';
+import 'lesson.dart' show requiredRepeats;
+import 'letters.dart';
+import 'pinyin.dart';
+import 'progress.dart';
+import 'phrases.dart' show allTalks;
+import 'search.dart';
+import 'themes.dart';
+import 'words.dart';
+import 'edition.dart';
+
+/// Нагорода-можливість за повністю вивчену групу.
+const rewards = <String, (String, String)>{
+  'hello': ('👋', 'Привітаєшся, подякуєш і попрощаєшся'),
+  'people': ('🙂', 'Скажеш, хто ти і хто поруч'),
+  'who': ('🤝', 'Познайомишся з людиною'),
+  'numbers': ('🔢', 'Порахуєш до десяти і назвеш годину'),
+  'family': ('👨‍👩‍👧', 'Розкажеш про свою сім\'ю'),
+  'food': ('🍵', 'Попросиш чаю і скажеш, що хочеш їсти'),
+  'day': ('📅', 'Домовишся на завтра'),
+};
+
+const appVersion = '0.1.0';
+
+List<Word> get allWords => [for (final g in groups) ...g.words];
+
+bool groupFinished(Progress p, WordGroup g) =>
+    g.words.every((w) => p.isLearned(w.id));
+
+/// Групи в порядку плану: спершу від обраного рівня ([Progress.startLevel])
+/// і далі, потім пропущені рівні.
+List<WordGroup> planGroups(Progress p) {
+  final start = levels.indexWhere((l) => l.id == p.startLevel);
+  if (start <= 0) return groups;
+  bool after(WordGroup g) => levels.indexWhere((l) => l.id == g.level) >= start;
+  return [...groups.where(after), ...groups.where((g) => !after(g))];
+}
+
+/// Поточний рівень: перший за планом, у якому ще є невивчена група.
+Level currentLevel(Progress p) {
+  for (final g in planGroups(p)) {
+    if (!groupFinished(p, g)) return levelById(g.level);
+  }
+  return levels.last;
+}
+
+class ProfileScreen extends StatelessWidget {
+  const ProfileScreen({super.key, required this.progress});
+
+  final Progress progress;
+
+  @override
+  Widget build(BuildContext context) {
+    final learned = progress.learnedCount(allWords.map((w) => w.id));
+    final level = currentLevel(progress);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Профіль')),
+      body: ListView(
+        children: [
+          ListTile(
+            leading: const Icon(Icons.flag_outlined),
+            title: const Text('Рівень'),
+            subtitle: Text('${level.title} · ${level.about}'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.menu_book_outlined),
+            title: const Text('Вивчено слів'),
+            subtitle: Text('$learned з ${allWords.length}'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.abc),
+            title: const Text('Піньїнь і тони'),
+            subtitle: Text(
+              '${progress.lettersDone.length} з ${letters.length}',
+            ),
+          ),
+          const ListTile(
+            leading: Icon(Icons.construction_outlined),
+            title: Text('Скоро'),
+            subtitle: Text('Письмо ієрогліфів, решта HSK 1, тони в реченнях.'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class DictionaryScreen extends StatefulWidget {
+  const DictionaryScreen({
+    super.key,
+    required this.progress,
+    required this.audio,
+  });
+
+  final Progress progress;
+  final AudioService audio;
+
+  @override
+  State<DictionaryScreen> createState() => _DictionaryScreenState();
+}
+
+class _DictionaryScreenState extends State<DictionaryScreen> {
+  final _search = TextEditingController();
+
+  /// Рядки списку: заголовок групи (слово null) або слово.
+  late List<(WordGroup, Word?)> _rows = _find('');
+  Timer? _typing;
+
+  static List<(WordGroup, Word?)> _find(String query) {
+    final rows = <(WordGroup, Word?)>[];
+    for (final g in groups) {
+      final words = g.words.where((w) => wordMatches(w, query)).toList();
+      if (words.isEmpty) continue;
+      rows.add((g, null));
+      rows.addAll([for (final w in words) (g, w)]);
+    }
+    return rows;
+  }
+
+  /// Шукаємо, коли людина на мить перестала друкувати, а не на кожну літеру.
+  void _onTyped() {
+    _typing?.cancel();
+    _typing = Timer(const Duration(milliseconds: 200), () {
+      setState(() => _rows = _find(_search.text));
+    });
+    setState(() {});
+  }
+
+  void _clear() {
+    _typing?.cancel();
+    setState(() {
+      _search.clear();
+      _rows = _find('');
+    });
+  }
+
+  Widget _row(BuildContext context, (WordGroup, Word?) row) {
+    final progress = widget.progress;
+    final (g, w) = row;
+    if (w == null) {
+      final theme = Theme.of(context);
+      return ListTile(
+        title: Text(
+          g.title,
+          style: theme.textTheme.titleSmall?.copyWith(
+            color: theme.colorScheme.primary,
+          ),
+        ),
+        dense: true,
+      );
+    }
+    return ListTile(
+      leading: Icon(
+        progress.isLearned(w.id)
+            ? Icons.check_circle
+            : progress.isStarted(w.id)
+            ? Icons.timelapse
+            : Icons.circle_outlined,
+      ),
+      title: Text('${w.zh}  ${joinedPinyin(w.pinyin)}', locale: zhLocale),
+      subtitle: Text(w.uk),
+      trailing: const Icon(Icons.volume_up),
+      onTap: () => widget.audio.speakReference(
+        w.zh,
+        asset: 'assets/audio/w_${w.id}.ogg',
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _typing?.cancel();
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final q = _search.text;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Словник')),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: TextField(
+                controller: _search,
+                onChanged: (_) => _onTyped(),
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search),
+                  hintText: 'Українською, піньїнем або ієрогліфами',
+                  border: const OutlineInputBorder(),
+                  isDense: true,
+                  suffixIcon: q.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Очистити',
+                          icon: const Icon(Icons.clear),
+                          onPressed: _clear,
+                        ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: _rows.isEmpty
+                  ? const Center(child: Text('Нічого не знайдено'))
+                  : ListView.builder(
+                      itemCount: _rows.length,
+                      itemBuilder: (context, i) => _row(context, _rows[i]),
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({
+    super.key,
+    required this.progress,
+    required this.audio,
+  });
+
+  final Progress progress;
+  final AudioService audio;
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  void _say(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<void> _saveProgress() async {
+    final now = DateTime.now();
+    try {
+      final saved = await BackupFiles.save(
+        Backup.fileName(now),
+        Backup.encode(widget.progress, now),
+      );
+      if (saved) _say('Прогрес збережено у файл.');
+    } on PlatformException {
+      _say('Не вдалося зберегти файл. Спробуй іншу папку.');
+    }
+  }
+
+  Future<void> _restoreProgress() async {
+    try {
+      final text = await BackupFiles.open();
+      if (text == null) return;
+      final backup = Backup.decode(text);
+      if (!mounted) return;
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Замінити прогрес?'),
+          content: Text(
+            'У файлі від ${_date(backup.saved)} слів: ${backup.words}.\n\n'
+            'Прогрес, який зараз на цьому телефоні, буде замінено. '
+            'Якщо він потрібен, спершу збережи його у файл.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Скасувати'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Замінити'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true) return;
+      await widget.progress.importData(backup.data);
+      themeNotifier.value = activeTheme(widget.progress);
+      if (mounted) setState(() {});
+      _say('Прогрес відновлено.');
+    } on BackupException catch (e) {
+      _say(e.message);
+    } on PlatformException {
+      _say('Не вдалося прочитати файл.');
+    }
+  }
+
+  static String _date(DateTime d) =>
+      '${d.day.toString().padLeft(2, '0')}.'
+      '${d.month.toString().padLeft(2, '0')}.${d.year}';
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.progress;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Налаштування')),
+      body: ListView(
+        children: [
+          SwitchListTile(
+            title: const Text('Автозапис після еталону'),
+            subtitle: const Text('Запис вмикається сам через 1 секунду'),
+            value: p.autoRecord,
+            onChanged: (v) async {
+              await p.setAutoRecord(v);
+              setState(() {});
+            },
+          ),
+          SwitchListTile(
+            title: const Text('Перевірка вимови'),
+            subtitle: const Text(
+              'Після запису показує, які склади почув розпізнавач і чи '
+              'правильні тони (офлайн). Це підказка: зараховуєш слово ти.',
+            ),
+            value: p.checkPronunciation,
+            onChanged: (v) async {
+              await p.setCheckPronunciation(v);
+              setState(() {});
+            },
+          ),
+          SwitchListTile(
+            title: const Text('Піньїнь над ієрогліфами'),
+            subtitle: const Text('Вимкни, коли захочеш читати самі ієрогліфи'),
+            value: p.showPinyin,
+            onChanged: (v) async {
+              await p.setShowPinyin(v);
+              hanziStyle.value = HanziStyle.of(p);
+              setState(() {});
+            },
+          ),
+          SwitchListTile(
+            title: const Text('Кольори тонів'),
+            value: p.toneColours,
+            onChanged: (v) async {
+              await p.setToneColours(v);
+              hanziStyle.value = HanziStyle.of(p);
+              setState(() {});
+            },
+          ),
+          const Divider(),
+          ListTile(
+            leading: Icon(brandIcon(context)),
+            title: const Text('Колір і значок'),
+            subtitle: const Text(
+              'Новий колір відкривається з кожним новим рівнем.',
+            ),
+          ),
+          RadioGroup<String>(
+            groupValue: p.chosenTheme ?? 'auto',
+            onChanged: (v) async {
+              await p.setChosenTheme(v == 'auto' ? null : v);
+              themeNotifier.value = activeTheme(p);
+              setState(() {});
+            },
+            child: Column(
+              children: [
+                const RadioListTile<String>(
+                  value: 'auto',
+                  title: Text('Автоматично'),
+                  subtitle: Text('Колір найвищого відкритого рівня'),
+                ),
+                for (final t in levelThemes)
+                  p.unlockedThemes.contains(t.levelId)
+                      ? RadioListTile<String>(
+                          value: t.levelId,
+                          title: Text(t.name),
+                          subtitle: Text(
+                            'Значок «${t.badge}» · HSK ${t.levelId}',
+                          ),
+                          secondary: CircleAvatar(
+                            backgroundColor: t.light,
+                            child: Icon(t.icon, color: t.seed),
+                          ),
+                        )
+                      : ListTile(
+                          enabled: false,
+                          leading: const SizedBox(
+                            width: 48,
+                            child: Icon(Icons.lock_outline),
+                          ),
+                          title: Text(t.name),
+                          subtitle: Text(
+                            'Відкриється на рівні HSK ${t.levelId}',
+                          ),
+                          trailing: CircleAvatar(
+                            backgroundColor: t.light.withValues(alpha: 0.4),
+                            child: Icon(t.icon, color: Colors.grey),
+                          ),
+                        ),
+              ],
+            ),
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.save_alt),
+            title: const Text('Зберегти прогрес у файл'),
+            subtitle: const Text(
+              'Слова, тести, статистика й налаштування. Наприклад, '
+              'щоб перенести їх на новий телефон.',
+            ),
+            onTap: _saveProgress,
+          ),
+          ListTile(
+            leading: const Icon(Icons.settings_backup_restore),
+            title: const Text('Відновити прогрес із файлу'),
+            onTap: _restoreProgress,
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.graphic_eq),
+            title: const Text('Останній запис (діагностика)'),
+            subtitle: Text(widget.audio.pronunciation.lastInfo),
+          ),
+          const ListTile(
+            leading: Icon(Icons.lock_outline),
+            title: Text('Приватність'),
+            subtitle: Text(
+              'Записи голосу лишаються лише на телефоні і стираються після кожного слова.',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class AchievementsScreen extends StatelessWidget {
+  const AchievementsScreen({super.key, required this.progress});
+
+  final Progress progress;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Досягнення')),
+      body: ListView(
+        children: [
+          for (final g in groups)
+            ListTile(
+              leading: Text(
+                rewards[g.id]?.$1 ?? '⭐',
+                style: TextStyle(
+                  fontSize: 28,
+                  color: groupFinished(progress, g) ? null : Colors.grey,
+                ),
+              ),
+              title: Text(rewards[g.id]?.$2 ?? g.title),
+              subtitle: Text(
+                groupFinished(progress, g)
+                    ? 'Відкрито'
+                    : 'Вивчи групу «${g.title}»',
+              ),
+              trailing: Icon(
+                groupFinished(progress, g) ? Icons.lock_open : Icons.lock,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class StatsScreen extends StatelessWidget {
+  const StatsScreen({super.key, required this.progress});
+
+  final Progress progress;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = progress;
+    final theme = Theme.of(context);
+    final ids = allWords.map((w) => w.id).toList();
+    final learned = p.learnedCount(ids);
+    final inWork = ids
+        .where((id) => p.isStarted(id) && !p.isLearned(id))
+        .length;
+    final due = ids.where(p.isDue).length;
+    final finished = groups.where((g) => groupFinished(p, g)).length;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final week = [
+      for (var i = 6; i >= 0; i--)
+        DateTime(today.year, today.month, today.day - i),
+    ];
+    final wordsToday = p.studyWords[Progress.dayKey(today)] ?? 0;
+    final weekMinutes = week.fold(0, (a, d) => a + p.minutesOn(d));
+    final passedTests = [
+      for (final l in levels)
+        if (p.levelTestBest(l.id) case final best?) '${l.id}: $best%',
+    ];
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Статистика')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Row(
+            children: [
+              _StatTile(
+                icon: Icons.local_fire_department,
+                iconColor: Colors.deepOrange,
+                value: '${p.currentStreak()}',
+                label: 'днів поспіль',
+                detail: 'рекорд ${p.bestStreak}',
+              ),
+              const SizedBox(width: 8),
+              _StatTile(
+                icon: Icons.check_circle_outline,
+                iconColor: theme.colorScheme.primary,
+                value: '$learned',
+                label: 'слів вивчено',
+                detail: 'з ${ids.length}',
+              ),
+              const SizedBox(width: 8),
+              _StatTile(
+                icon: Icons.timer_outlined,
+                iconColor: theme.colorScheme.primary,
+                value: '${p.minutesOn(today)}',
+                label: 'хв сьогодні',
+                detail: 'слів сьогодні $wordsToday',
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          Text(
+            'Хвилини за тиждень · разом $weekMinutes',
+            style: theme.textTheme.titleSmall,
+          ),
+          const SizedBox(height: 8),
+          _WeekChart(
+            days: week,
+            minutes: [for (final d in week) p.minutesOn(d)],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Рахується час на екранах тренування, речень, букв, '
+            'граматики й тесту. День іде в серію, якщо тренувався '
+            'хоча б хвилину або вимовив хоч одне слово.',
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: 12),
+          const Divider(),
+          _StatRow('Усього хвилин', '${p.totalMinutes}'),
+          _StatRow('Днів із заняттями', '${p.activeDays.length}'),
+          _StatRow('Слова, які вчиш зараз', '$inWork'),
+          _StatRow('Чекають повторення', '$due'),
+          _StatRow('Пройдено груп', '$finished / ${groups.length}'),
+          _StatRow(
+            'Речення та діалоги',
+            '${p.talksDone.length} / ${allTalks.length}',
+          ),
+          _StatRow(
+            'Піньїнь і тони',
+            '${p.lettersDone.length} / ${letters.length}',
+          ),
+          _StatRow(
+            'Тести вимови',
+            passedTests.isEmpty ? 'ще не було' : passedTests.join(', '),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatTile extends StatelessWidget {
+  const _StatTile({
+    required this.icon,
+    required this.iconColor,
+    required this.value,
+    required this.label,
+    required this.detail,
+  });
+
+  final IconData icon;
+  final Color iconColor;
+  final String value;
+  final String label;
+  final String detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+        decoration: BoxDecoration(
+          border: Border.all(color: theme.colorScheme.outlineVariant),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          children: [
+            Icon(icon, color: iconColor),
+            const SizedBox(height: 4),
+            Text(
+              value,
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall,
+            ),
+            Text(
+              detail,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StatRow extends StatelessWidget {
+  const _StatRow(this.title, this.value);
+
+  final String title;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    contentPadding: EdgeInsets.zero,
+    dense: true,
+    title: Text(title),
+    trailing: Text(value, style: Theme.of(context).textTheme.titleSmall),
+  );
+}
+
+/// Стовпчики хвилин за 7 днів; сьогодні справа і з підписом.
+class _WeekChart extends StatelessWidget {
+  const _WeekChart({required this.days, required this.minutes});
+
+  final List<DateTime> days;
+  final List<int> minutes;
+
+  static const _names = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final top = minutes.fold(0, (a, b) => b > a ? b : a);
+    const height = 110.0;
+    return SizedBox(
+      height: height + 44,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          for (var i = 0; i < days.length; i++)
+            Expanded(
+              child: Tooltip(
+                message: '${minutes[i]} хв',
+                triggerMode: TooltipTriggerMode.tap,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    SizedBox(
+                      height: 16,
+                      child: i == days.length - 1 || minutes[i] == top
+                          ? Text(
+                              '${minutes[i]}',
+                              style: theme.textTheme.labelSmall,
+                            )
+                          : null,
+                    ),
+                    Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 6),
+                      height: top == 0
+                          ? 2
+                          : (minutes[i] / top * height).clamp(2, height),
+                      decoration: BoxDecoration(
+                        color: minutes[i] == 0
+                            ? scheme.outlineVariant
+                            : scheme.primary,
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(4),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      i == days.length - 1
+                          ? 'Сьогодні'
+                          : _names[days[i].weekday - 1],
+                      maxLines: 1,
+                      overflow: TextOverflow.visible,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontWeight: i == days.length - 1
+                            ? FontWeight.bold
+                            : null,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Як працює навчання: повтори, коли слово вивчене, як перейти на рівень.
+class RulesScreen extends StatelessWidget {
+  const RulesScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    Widget section(IconData icon, String title, String text) => ListTile(
+      leading: Icon(icon, color: theme.colorScheme.primary),
+      title: Text(title, style: theme.textTheme.titleSmall),
+      subtitle: Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Text(text, style: theme.textTheme.bodyMedium),
+      ),
+    );
+    final later = Progress.intervals.skip(Progress.daysToLearn - 1).join(', ');
+    return Scaffold(
+      appBar: AppBar(title: const Text('Як вчитися')),
+      body: ListView(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        children: [
+          section(
+            Icons.record_voice_over_outlined,
+            'Одне тренування слова',
+            'Слухаєш еталон і повторюєш слово $requiredRepeats рази. '
+                'Потім кажеш його в реченні. Після кожного запису ти сам '
+                'вирішуєш, чи звучить правильно: підказка розпізнавача '
+                'лише допомагає.',
+          ),
+          section(
+            Icons.graphic_eq,
+            'Тони',
+            'Колір ієрогліфа підказує тон: 1-й червоний, 2-й зелений, 3-й '
+                'синій, 4-й фіолетовий, легкий сірий. Після запису слова з '
+                'одного чи двох складів видно лінію висоти твого голосу поруч '
+                'з еталоном. У довших словах і реченнях тони поки не '
+                'перевіряються.',
+          ),
+          section(
+            Icons.event_repeat,
+            'Коли слово вивчене',
+            'Слово треба вимовити ${Progress.daysToLearn} різні дні '
+                'поспіль. Перші дні воно з\'являється щодня в «Повторенні». '
+                'На ${Progress.daysToLearn}-й день слово вивчене ✓. Повтор '
+                'того самого дня не рахується.',
+          ),
+          section(
+            Icons.schedule,
+            'Далі все рідше',
+            'Вивчене слово повертається через $later днів. '
+                'Якщо пропустити повторення більше ніж на '
+                '${Progress.graceDays} дні, слово відступає на крок назад, '
+                'а далі ще на крок кожні ${Progress.forgetDays} днів. '
+                'Слово, яке вчиш лише перший день, тоді почнеться спочатку.',
+          ),
+          section(
+            Icons.timelapse,
+            'Значки в словнику',
+            '○ ще не вчили, ◔ вчиш зараз, ✓ вивчене.',
+          ),
+          section(
+            Icons.flag_outlined,
+            'Перехід на наступний рівень',
+            'Рівень пройдено, коли вивчені всі слова всіх його груп. '
+                'Тоді «Далі за планом» веде до наступного рівня. Групи '
+                'будь-якого рівня можна обрати й раніше в меню вибору слів.',
+          ),
+          section(
+            Icons.emoji_events_outlined,
+            'Нагороди',
+            'За кожну повністю вивчену групу відкривається можливість, '
+                'наприклад «Замовиш каву й суп у кафе».',
+          ),
+          section(
+            Icons.forum_outlined,
+            'Речення та діалоги',
+            'Говориш цілі фрази. У діалозі співрозмовник (чоловічий голос) '
+                'каже свою репліку, а ти свою. Після проходження можна '
+                'помінятися ролями або повторити без тексту, '
+                'з пам\'яті. Слова тут не зараховуються: це практика.',
+          ),
+          section(
+            Icons.spellcheck,
+            'Граматика',
+            'Після слів групи йде правило з прикладами, потім вправи й '
+                'діалог. Усі правила завжди є в розділі «Граматика».',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+void showAbout(BuildContext context) {
+  showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(appName),
+      content: Text(
+        'Версія $appVersion (прототип).\n\n'
+        'Безкоштовно, без реклами, працює без інтернету. '
+        'Відкритий код (GPL-3.0).\n\n'
+        'Слова й склади: записи носіїв із проєкту Audio Cmn, читають '
+        'Yue Tan і Chen Wang (CC BY-SA 4.0). Речення: синтез Kokoro '
+        '(Apache-2.0). Розпізнавання: sherpa-onnx.\n\n'
+        'Матеріали ще не перевіряв носій мови.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Добре'),
+        ),
+      ],
+    ),
+  );
+}
