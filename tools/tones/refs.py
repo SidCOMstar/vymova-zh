@@ -11,9 +11,21 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).parent))
+sys.path.insert(0, str(ROOT / 'tools/audio'))
+from make_audio import numbered, plan  # noqa: E402
 from train import features  # noqa: E402
 
-NO_REF = {'w_nihao', 'w_bukeqi', 'w_zhongguo', 'w_xingqitian'}
+NO_REF = {'w_nihao', 'w_bukeqi', 'w_zhongguo', 'w_xingqitian',
+          'w_juede'}  # у записі «dé» чітко другим тоном, а вчимо легкий
+
+
+def lost_fall(curve, syllables):
+    """Четвертий тон у кінці часто хрипить, і вимір бачить лише рівний початок.
+    Така крива показала б учневі не той тон."""
+    if not syllables or numbered(syllables[-1])[-1] != '4':
+        return False
+    part = curve[-(24 // len(syllables)):]
+    return part.max() - part[-1] < 2.5
 
 
 def main():
@@ -23,7 +35,9 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         names, _, x = features(files, sys.argv[1] if len(sys.argv) > 1 else 'dart', tmp)
     # Скрипучий голос збиває вимірювання на октаву: такий графік лише заплутає.
-    good = [k for k, r in enumerate(x) if abs(r[1:24] - r[:23]).max() < 6]
+    pinyin = {name: p.split() for name, _, p, *_ in plan()}
+    good = [k for k, r in enumerate(x) if abs(r[1:24] - r[:23]).max() < 6
+            and not lost_fall(r[:24], pinyin.get(names[k]))]
     names, x = [names[k] for k in good], x[good]
     rows = ''.join(f"  '{n}': [{', '.join(f'{v:.1f}' for v in r[:24])}],\n"
                    for n, r in zip(names, x))

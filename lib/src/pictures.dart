@@ -4,15 +4,22 @@ library;
 /// Група → група, чию картинку показувати, поки немає своєї.
 const pictureOf = <String, String>{
   'hello': 'polite',
-  'people': 'travel',
+  'people': 'verbs',
   'who': 'questions',
   'day': 'time',
   'how': 'describe',
   'where': 'city',
   'clock': 'time',
-  'date': 'weather',
+  'date': 'time',
   'shop': 'money',
   'study': 'education',
+  'around': 'food2',
+  'daily': 'actions',
+  'meals': 'breakfast',
+  'room': 'home2',
+  'trip': 'travel',
+  'talk': 'animals',
+  'fun': 'clothes',
 };
 
 /// Id картинок, які пробувати по черзі: своя, потім за [pictureOf].

@@ -128,6 +128,36 @@ def save(name, audio, rate):
                    input=x.tobytes(), check=True)
 
 
+# Слово записане не так, як його вчимо: у слухавку кажуть wéi, а в записі wèi.
+AS_SYLLABLE = {'喂': 'wei2'}
+
+
+def join_number(zh, folder):
+    """十一, 二十…: записів носія нема, а Kokoro псує тони окремих слів, тому
+    складаємо зі слів 一…十 того самого диктора."""
+    parts = []
+    for n, c in enumerate(zh):
+        a, rate = load(Path(folder) / f'{c}.mp3')
+        k = rate // 100
+        e = np.sqrt(np.convolve(a ** 2, np.ones(k) / k, 'same'))
+        on = np.where(e > e.max() * 0.03)[0]
+        a = a[on[0]:on[-1]]
+        if n + 1 < len(zh):
+            # Третій тон перед іншим складом низький, без підйому в кінці.
+            if c in '五九':
+                a = a[:int(len(a) * 0.62)]
+            speed = 1.3
+        else:
+            speed = 1.1
+        a = np.frombuffer(subprocess.run(
+            ['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(rate), '-ac', '1', '-i', '-',
+             '-af', f'atempo={speed}', '-f', 'f32le', '-'],
+            input=a.astype('float32').tobytes(), capture_output=True, check=True).stdout, 'float32')
+        fade = np.minimum(1, np.minimum(np.arange(len(a)), np.arange(len(a))[::-1]) / (2 * k))
+        parts += [a * fade / np.sqrt(np.mean(a ** 2)), np.zeros(3 * k)]
+    return np.concatenate(parts[:-1]) * 0.1, rate
+
+
 def plan():
     """(файл, ієрогліфи, піньїнь, голос, вид)"""
     q = r"'((?:[^'\\]|\\.)*)'"
@@ -168,8 +198,13 @@ def main():
     for name, zh, py, voice, kind in todo:
         native = (Path(a.words) / f'{zh}.mp3' if kind == 'word' else
                   Path(a.syllables) / f'cmn-{name[2:]}.mp3')
+        if zh in AS_SYLLABLE and kind == 'word':
+            native = Path(a.syllables) / f'cmn-{AS_SYLLABLE[zh]}.mp3'
         if kind != 'text' and native.exists():
             save(name, *load(native))
+            continue
+        if kind == 'word' and len(zh) > 1 and not zh.strip('一二三四五六七八九十'):
+            save(name, *join_number(zh, a.words))
             continue
         if kind == 'word':
             print('Нема запису носія, озвучує Kokoro:', zh)
