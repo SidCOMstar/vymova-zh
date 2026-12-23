@@ -132,29 +132,44 @@ def save(name, audio, rate):
 AS_SYLLABLE = {'喂': 'wei2'}
 
 
-def join_number(zh, folder):
-    """十一, 二十…: записів носія нема, а Kokoro псує тони окремих слів, тому
-    складаємо зі слів 一…十 того самого диктора."""
+# Записів цілого слова нема, тож складаємо з частин одного диктора: зі слів
+# (Yue Tan) або зі складів (Chen Wang), не змішуючи голосів.
+JOINED = {
+    '早上': 'zao3 shang4*', '玩': 'wan2', '好玩': 'hao3 wan2', '好听': '好 听', '面条': 'mian4 tiao2',
+    '一点': 'yi4 dian3', '有点': 'you2 dian3', '下雨': '下 雨', '超市': '超 市',
+    '出租车': '出租 车', '打电话': '打 电话', '手机': '手 机', '说话': '说 话',
+    '做饭': '做 饭', '开车': '开 车', '家人': '家 人', '男朋友': '男 朋友',
+    '女朋友': '女 朋友', '大学生': '大学 生', '中学生': '中学 生',
+}
+LOW_FIRST = {'好', '五', '九', '打', '手', '女', 'zao3', 'hao3'}
+
+
+def join_parts(names, words, syllables):
+    """Слово з окремих записів: Kokoro псує тони окремих слів. Зірочка після
+    назви: склад легкий, тобто короткий і тихий."""
     parts = []
-    for n, c in enumerate(zh):
-        a, rate = load(Path(folder) / f'{c}.mp3')
+    for n, name in enumerate(names):
+        light = name.endswith('*')
+        c = name.rstrip('*')
+        a, rate = load(Path(words) / f'{c}.mp3' if is_han(c[0]) else
+                       Path(syllables) / f'cmn-{c}.mp3')
         k = rate // 100
         e = np.sqrt(np.convolve(a ** 2, np.ones(k) / k, 'same'))
         on = np.where(e > e.max() * 0.03)[0]
         a = a[on[0]:on[-1]]
-        if n + 1 < len(zh):
+        if n + 1 < len(names):
             # Третій тон перед іншим складом низький, без підйому в кінці.
-            if c in '五九':
+            if c in LOW_FIRST:
                 a = a[:int(len(a) * 0.62)]
-            speed = 1.3
+            speed = 1.3 if len(c) == 1 or not is_han(c[0]) else 1.1
         else:
             speed = 1.1
         a = np.frombuffer(subprocess.run(
             ['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(rate), '-ac', '1', '-i', '-',
-             '-af', f'atempo={speed}', '-f', 'f32le', '-'],
+             '-af', f'atempo={1.8 if light else speed}', '-f', 'f32le', '-'],
             input=a.astype('float32').tobytes(), capture_output=True, check=True).stdout, 'float32')
         fade = np.minimum(1, np.minimum(np.arange(len(a)), np.arange(len(a))[::-1]) / (2 * k))
-        parts += [a * fade / np.sqrt(np.mean(a ** 2)), np.zeros(3 * k)]
+        parts += [a * fade / np.sqrt(np.mean(a ** 2)) * (0.6 if light else 1), np.zeros(3 * k)]
     return np.concatenate(parts[:-1]) * 0.1, rate
 
 
@@ -204,8 +219,10 @@ def main():
         if kind != 'text' and native.exists():
             save(name, *load(native))
             continue
-        if kind == 'word' and len(zh) > 1 and not zh.strip('一二三四五六七八九十'):
-            save(name, *join_number(zh, a.words))
+        number = len(zh) > 1 and not zh.strip('一二三四五六七八九十')
+        if kind == 'word' and (number or zh in JOINED):
+            names = list(zh) if number else JOINED[zh].split()
+            save(name, *join_parts(names, a.words, a.syllables))
             continue
         if kind == 'word':
             print('Нема запису носія, озвучує Kokoro:', zh)

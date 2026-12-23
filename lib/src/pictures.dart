@@ -20,6 +20,12 @@ const pictureOf = <String, String>{
   'trip': 'travel',
   'talk': 'animals',
   'fun': 'clothes',
+  'partday': 'work3',
+  'these': 'colours',
+  'health': 'health2',
+  'schools': 'feelings2',
+  'doing': 'discussion',
+  'town': 'travel2',
 };
 
 /// Id картинок, які пробувати по черзі: своя, потім за [pictureOf].
