@@ -131,7 +131,7 @@ def save(name, audio, rate):
 
 # Слово записане не так, як його вчимо: у слухавку кажуть wéi, а в записі wèi.
 AS_SYLLABLE = {'喂': 'wei2', '划': 'hua2', '背': 'bei1', '数': 'shu3', '假': 'jia3', '当': 'dang1',
-               '转': 'zhuan3', '待': 'dai4', '场': 'chang3'}
+               '转': 'zhuan3', '待': 'dai4', '场': 'chang3', '调': 'tiao2', '代': 'dai4', '较': 'jiao4'}
 
 
 # Записів цілого слова нема, тож складаємо з частин одного диктора: зі слів
@@ -260,6 +260,21 @@ JOINED = {
     '城区': 'cheng2 qu1', '中外': 'zhong1 wai4', '中华': 'zhong1 hua2', '工艺': 'gong1 yi4',
     '国画': 'guo2 hua4', '开通': '开 tong1', '拨打': '拨 da3', '占线': 'zhan4 xian4',
     '话费': 'hua4 fei4', '键': 'jian4', '从不': 'cong2 埠', '此前': 'ci3 qian2',
+    # HSK 5, п’ята частина
+    '一代': 'yi2 dai4', '一次性': 'yi2 ci4 xing4', '单一': 'dan1 yi1', '丰富多彩': 'feng1 fu4 duo1 cai3',
+    '升级': 'sheng1 ji2', '签': 'qian1', '赠': 'zeng4', '扇': 'shan1',
+    '最佳': 'zui4 jia1', '高效': 'gao1 xiao4', '电动': 'dian4 dong4', '总部': 'zong3 bu4',
+    '在场': 'zai4 chang3', '提起': 'ti2 qi3', '约定': 'yue1~ ding4', '应对': 'ying4 dui4',
+    '成年': 'cheng2 nian2', '纪录': 'ji4 lu4', '打断': 'da3 duan4', '有助于': 'you3 住 yu2',
+    '展示': 'zhan3 shi4', '视为': 'shi4 wei2', '当作': 'dang4 zuo4', '当成': 'dang4 cheng2',
+    '称为': 'cheng1~ wei2', '作出': 'zuo4 chu1', '好评': 'hao3 凭', '户外': 'hu4 wai4',
+    '赛场': 'sai4~ chang3', '向上': 'xiang4 shang4', '面向': '面 向', '泪': 'lei4',
+    '大事': 'da4 shi4', '原有': 'yuan2 you3', '特有': 'te4 you3', '无关': 'wu2 guan1',
+    '适用': 'shi4 yong4', '总体': 'zong2 ti3', '及': 'ji2', '正如': 'zheng4 ru2',
+    '凭借': 'ping2 jie4', '哈': 'ha1', '首次': 'shou3 ci4', '一路': 'yi2 lu4',
+    '中期': 'zhong1 qi1', '近日': 'jin4 ri4', '前来': 'qian2 lai2', '在内': 'zai4 nei4',
+    '本地': 'ben3 di4', '出自': 'chu1 zi4', '没法': 'mei2 fa3', '中华民族': 'zhong1 hua2 min2 zu2',
+    '路人': 'lu4 ren2',
 }
 LOW_FIRST = {'保', '表', '少', '早', '奶', '小', '走', '网', 'shou3', 'nv3', 'xiao3', '好', 'er3', 'qiao3', 'duan3', 'jie3',
               '五', '九', '打', '手', '女', 'zao3', 'hao3'}
