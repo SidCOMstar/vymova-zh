@@ -17,7 +17,7 @@ from train import features  # noqa: E402
 
 NO_REF = {'w_xizao', 'w_xiatian', 'w_binguan',  # вимір збився
           'w_pengyou', 'w_xiaopengyou', 'w_nanpengyou', 'w_nvpengyou',  # yǒu замість легкого you
-          'w_nihao', 'w_bukeqi', 'w_zhongguo', 'w_xingqitian',
+          'w_nihao', 'w_bukeqi', 'w_zhongguo', 'w_xingqitian', 'w_dehua', 'w_chule', 'w_shoudao_get',
           'w_juede'}  # у записі «dé» чітко другим тоном, а вчимо легкий
 
 

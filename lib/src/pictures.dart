@@ -50,6 +50,15 @@ const pictureOf = <String, String>{
   'feel': 'animals',
   'school3': 'education',
   'office': 'work3',
+  'links3': 'discussion',
+  'timing': 'time',
+  'degree': 'money',
+  'handle': 'home2',
+  'mind': 'questions',
+  'events3': 'actions',
+  'society': 'city',
+  'sorts': 'travel',
+  'dayto': 'cafe',
 };
 
 /// Id картинок, які пробувати по черзі: своя, потім за [pictureOf].
