@@ -100,6 +100,16 @@ const pictureOf = <String, String>{
   'screen6': 'work3',
   'hands6': 'actions',
   'links6': 'discussion',
+  'state7': 'discussion',
+  'nature7': 'animals',
+  'culture7': 'feelings2',
+  'road7': 'city',
+  'science7': 'education',
+  'trade7': 'money',
+  'goal7': 'work3',
+  'think7': 'discussion',
+  'props7': 'describe',
+  'links7': 'questions',
 };
 
 /// Id картинок, які пробувати по черзі: своя, потім за [pictureOf].
