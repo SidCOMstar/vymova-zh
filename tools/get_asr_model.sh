@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Завантажує модель розпізнавання мовлення. У git її нема: бере CI перед збіркою.
 #   assets/asr/ — Zipformer small CTC, китайська, int8, ~26 МБ (k2-fsa).
-# Ліцензію саме цієї збірки на сторінці моделі не вказано; споріднена
-# pkufool/zipformer-small-streaming — Apache-2.0. З'ясувати до публікації.
+# Ліцензія Apache-2.0: huggingface.co/csukuangfj/icefall-streaming-zipformer-small-ctc-zh-2025-04-01
 set -euo pipefail
 cd "$(dirname "$0")/.."
 name=sherpa-onnx-streaming-zipformer-small-ctc-zh-int8-2025-04-01
