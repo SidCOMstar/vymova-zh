@@ -57,6 +57,19 @@ List<String> hanziOf(String text) => [
     if (isHanzi(String.fromCharCode(r))) String.fromCharCode(r),
 ];
 
+/// Без 儿-закінчень: у 哪儿 (nǎ r) це не окремий склад, а «р» наприкінці
+/// попереднього, тож для перевірки вимови його прибираємо.
+(String, String) withoutErhua(String zh, String pinyin) {
+  final chars = hanziOf(zh);
+  final syl = syllables(pinyin);
+  if (chars.length != syl.length || !syl.contains('r')) return (zh, pinyin);
+  final keep = [
+    for (var i = 0; i < syl.length; i++)
+      if (syl[i] != 'r') i,
+  ];
+  return (keep.map((i) => chars[i]).join(), keep.map((i) => syl[i]).join(' '));
+}
+
 /// Тони так, як вони звучать разом: 3 + 3 → 2 + 3, 不 перед 4-м тоном → 2,
 /// 一 перед 4-м → 2, перед 1–3 → 4. Рахуємо в межах одного слова чи
 /// короткої фрази.

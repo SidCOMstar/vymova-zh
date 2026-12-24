@@ -6,6 +6,8 @@ import 'audio.dart';
 import 'edition.dart';
 import 'hanzi_text.dart';
 import 'lesson.dart';
+import 'native_sentences.dart';
+import 'native_talks.dart';
 import 'phrases.dart';
 import 'pron_score.dart';
 import 'progress.dart';
@@ -29,7 +31,7 @@ class TalkListScreen extends StatefulWidget {
 }
 
 class _TalkListScreenState extends State<TalkListScreen> {
-  Future<void> _open(Talk talk) async {
+  Future<void> _open(Talk talk, {bool listen = false}) async {
     await Navigator.push(
       context,
       MaterialPageRoute<void>(
@@ -37,6 +39,7 @@ class _TalkListScreenState extends State<TalkListScreen> {
           talk: talk,
           audio: widget.audio,
           progress: widget.progress,
+          listen: listen,
         ),
       ),
     );
@@ -78,10 +81,101 @@ class _TalkListScreenState extends State<TalkListScreen> {
     );
   }
 
+  /// Живий запис можна спершу просто послухати.
+  Future<void> _openNative(Talk talk) async {
+    final listen = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.headphones),
+              title: const Text('Послухати'),
+              subtitle: Text(
+                talk.isDialogue
+                    ? 'Увесь діалог підряд, з текстом'
+                    : 'Усі речення підряд, з текстом',
+              ),
+              onTap: () => Navigator.pop(context, true),
+            ),
+            ListTile(
+              leading: const Icon(Icons.mic),
+              title: Text(
+                talk.isDialogue ? 'Говорити за ролями' : 'Повторювати',
+              ),
+              subtitle: Text(
+                talk.isDialogue
+                    ? 'Повторюєш репліки за живим голосом'
+                    : 'Кажеш кожне речення за живим голосом',
+              ),
+              onTap: () => Navigator.pop(context, false),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (listen == null || !mounted) return;
+    await _open(talk, listen: listen);
+  }
+
+  Widget _nativeList() {
+    final theme = Theme.of(context);
+    final done = widget.progress.talksDone;
+    return ListView(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+          child: Text(
+            'Тут говорять люди, а не синтезатор. Діалоги записано повільно й '
+            'чітко, від простих до довгих, а окремі речення звичайним темпом. '
+            'Букву r у піньїні (哪儿 nǎr) вимовляй як «р» у кінці '
+            'попереднього складу.',
+            locale: zhLocale,
+            style: theme.textTheme.bodyMedium,
+          ),
+        ),
+        for (final (i, title) in nativeParts.indexed) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: Text(
+              title,
+              style: theme.textTheme.titleSmall?.copyWith(
+                color: theme.colorScheme.primary,
+              ),
+            ),
+          ),
+          for (final t in [
+            ...nativeTalks,
+            ...nativeSentences,
+          ].where((t) => t.part == i + 1))
+            ListTile(
+              leading: Icon(
+                Icons.record_voice_over_outlined,
+                color: theme.colorScheme.primary,
+              ),
+              title: Text(t.title),
+              subtitle: Text(
+                '${t.about} · ${t.isDialogue ? 'реплік' : 'речень'}: '
+                '${t.lines.length}',
+              ),
+              trailing: done.contains(t.id)
+                  ? Icon(Icons.check_circle, color: Colors.green.shade700)
+                  : const Icon(Icons.chevron_right),
+              onTap: () => _openNative(t),
+            ),
+        ],
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Речення та діалоги'),
@@ -89,10 +183,13 @@ class _TalkListScreenState extends State<TalkListScreen> {
             tabs: [
               Tab(text: 'Речення'),
               Tab(text: 'Діалоги'),
+              Tab(text: 'Живі голоси'),
             ],
           ),
         ),
-        body: TabBarView(children: [_list(sentenceSets), _list(dialogues)]),
+        body: TabBarView(
+          children: [_list(sentenceSets), _list(dialogues), _nativeList()],
+        ),
       ),
     );
   }
@@ -148,6 +245,7 @@ enum _Phase { partner, idle, reference, getReady, recording, playback, review }
 ///
 /// [swapped]: помінятися ролями в діалозі. [hideText]: китайський текст
 /// твоїх реплік прихований, говориш з пам'яті за перекладом.
+/// [listen]: лише слухаємо, обидві ролі грає запис.
 class TalkScreen extends StatefulWidget {
   const TalkScreen({
     super.key,
@@ -156,6 +254,7 @@ class TalkScreen extends StatefulWidget {
     required this.progress,
     this.swapped = false,
     this.hideText = false,
+    this.listen = false,
   });
 
   final Talk talk;
@@ -163,6 +262,7 @@ class TalkScreen extends StatefulWidget {
   final Progress progress;
   final bool swapped;
   final bool hideText;
+  final bool listen;
 
   @override
   State<TalkScreen> createState() => _TalkScreenState();
@@ -183,7 +283,7 @@ class _TalkScreenState extends State<TalkScreen> with StudyTime<TalkScreen> {
 
   List<Say> get _lines => widget.talk.lines;
   Say get _line => _lines[_index];
-  bool _mine(Say s) => s.partner == widget.swapped;
+  bool _mine(Say s) => !widget.listen && s.partner == widget.swapped;
 
   /// Текст репліки видно: не режим «без тексту» або вже після запису.
   bool get _showText =>
@@ -370,6 +470,10 @@ class _TalkScreenState extends State<TalkScreen> with StudyTime<TalkScreen> {
       unawaited(_runLine());
       return;
     }
+    if (widget.listen) {
+      await _listened();
+      return;
+    }
     await widget.progress.markTalkDone(widget.talk.id);
     if (!mounted) return;
     final again = await showDialog<String>(
@@ -419,6 +523,50 @@ class _TalkScreenState extends State<TalkScreen> with StudyTime<TalkScreen> {
     );
   }
 
+  /// Діалог прослухано: ще раз або говорити самому.
+  Future<void> _listened() async {
+    final next = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Прослухано'),
+        content: const Text(
+          'Послухай ще раз, поки не почнеш розуміти на слух, '
+          'а тоді спробуй говорити.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Ще раз'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Говорити'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Готово'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (next == null) {
+      Navigator.pop(context);
+      return;
+    }
+    await Navigator.pushReplacement(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => TalkScreen(
+          talk: widget.talk,
+          audio: widget.audio,
+          progress: widget.progress,
+          listen: next,
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     widget.audio.hidden.removeListener(_onHidden);
@@ -429,7 +577,8 @@ class _TalkScreenState extends State<TalkScreen> with StudyTime<TalkScreen> {
   }
 
   String get _status => switch (_phase) {
-    _Phase.partner => 'Слухай співрозмовника…',
+    _Phase.partner =>
+      widget.listen ? 'Слухай діалог…' : 'Слухай співрозмовника…',
     _Phase.reference => 'Слухай еталон…',
     _Phase.getReady =>
       widget.hideText ? 'Скажи $langInstr з пам\'яті…' : 'Приготуйся…',
@@ -589,7 +738,10 @@ class _TalkScreenState extends State<TalkScreen> with StudyTime<TalkScreen> {
         final mine = _mine(s);
         return _Bubble(
           say: s,
-          mine: mine,
+          mine: widget.listen ? s.partner : mine,
+          who: widget.listen
+              ? (s.partner ? 'Б' : 'А')
+              : (mine ? 'Ти' : 'Співрозмовник'),
           current: current,
           showText: !mine || !current || _showText,
           onTap: current
@@ -605,6 +757,7 @@ class _Bubble extends StatelessWidget {
   const _Bubble({
     required this.say,
     required this.mine,
+    required this.who,
     required this.current,
     required this.showText,
     required this.onTap,
@@ -612,6 +765,9 @@ class _Bubble extends StatelessWidget {
 
   final Say say;
   final bool mine;
+
+  /// Чия репліка.
+  final String who;
   final bool current;
   final bool showText;
   final VoidCallback? onTap;
@@ -650,10 +806,7 @@ class _Bubble extends StatelessWidget {
                       ? CrossAxisAlignment.end
                       : CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      mine ? 'Ти' : 'Співрозмовник',
-                      style: theme.textTheme.labelSmall,
-                    ),
+                    Text(who, style: theme.textTheme.labelSmall),
                     if (showText)
                       HanziText(
                         say.zh,

@@ -4,8 +4,8 @@
 інтернету, безкоштовний, без реклами. Код виріс із
 [Vymova](https://github.com/SidCOMstar/Vymova-app), ліцензія GPL-3.0.
 
-**Стан: прототип 0.20.** 3552 слова: HSK 1–4, увесь HSK 5 і службові слова HSK 6, вісім сторінок піньїню й тонів,
-291 правило граматики з вправами, п'ять довгих статей про будову мови, 87 діалогів, вправа з писання 1534 ієрогліфів. Тексти й озвучку ще не
+**Стан: прототип 0.21.** 3552 слова: HSK 1–4, увесь HSK 5 і службові слова HSK 6, вісім сторінок піньїню й тонів,
+291 правило граматики з вправами, п'ять довгих статей про будову мови, 87 діалогів, живі голоси (70 діалогів і набори речень, які записали носії), вправа з писання 1534 ієрогліфів. Тексти й озвучку ще не
 перевіряв носій мови.
 
 ## Як влаштовано
@@ -48,6 +48,11 @@ flutter build apk --release --target-platform android-arm64
   (CC BY-SA 4.0, 2015), Chen Wang, Yue Tan, Nicolas Vion, Hugo Pierre Lopez.
   Обрізано тишу, вирівняно гучність.
 - Речення: синтез [Kokoro v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) (Apache-2.0).
+- Живі діалоги: [Chinese Dialogues Podcast](https://coerll.utexas.edu/coerll/projects/chinese),
+  Wen-Hua Teng, COERLL, University of Texas at Austin (CC BY). Поділено на репліки, додано піньїнь і
+  український переклад; нарізка `tools/audio/cut_dialogues.py`.
+- Живі речення й частина слів: [AISHELL-3](https://www.openslr.org/93/), Beijing Shell Shell Technology
+  (Apache-2.0). Додано піньїнь і переклад; нарізка `tools/audio/cut_aishell.py`.
 - Навчання тонів: Audio-CMN,
   [mp3-chinese-pinyin-sound](https://github.com/davinfifield/mp3-chinese-pinyin-sound) (public domain),
   [AISHELL-3](https://www.openslr.org/93/) (Apache-2.0).

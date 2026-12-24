@@ -26,6 +26,11 @@ void main() {
     expect(spokenTones('老师', 'lǎo shī'), [3, 1]);
   });
 
+  test('erhua is not a separate syllable for checking', () {
+    expect(withoutErhua('你去哪儿？', 'nǐ qù nǎ r'), ('你去哪', 'nǐ qù nǎ'));
+    expect(withoutErhua('女儿', 'nǚ ér'), ('女儿', 'nǚ ér'));
+  });
+
   test('search by hanzi, pinyin without tones, ukrainian, wrong layout', () {
     final w = [for (final g in groups) ...g.words]
         .firstWhere((w) => w.id == 'nihao');

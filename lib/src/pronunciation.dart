@@ -103,8 +103,12 @@ class PronunciationChecker {
           audio.info,
         );
       });
-      final result = scorePronunciation(pinyin, heard);
-      final tones = judgeWord(zh, pinyin, contour, voice: progress?.voice);
+      final (chars, plain) = withoutErhua(zh, pinyin);
+      final result = scorePronunciation(
+        plain,
+        plain == pinyin ? heard : heard.replaceAll('儿', ''),
+      );
+      final tones = judgeWord(chars, plain, contour, voice: progress?.voice);
       // Слово впізнали, отже це справді голос учня: уточнюємо діапазон.
       if (tones.isNotEmpty && result.score >= 60) {
         await progress?.addVoiceWord(contour!);

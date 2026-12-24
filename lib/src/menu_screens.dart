@@ -167,7 +167,7 @@ const rewards = <String, (String, String)>{
   'pattern11': ('🎯', 'Говоритимеш живими схемами, як місцеві'),
 };
 
-const appVersion = '0.20.0';
+const appVersion = '0.21.0';
 
 List<Word> get allWords => [for (final g in groups) ...g.words];
 
@@ -987,6 +987,14 @@ class RulesScreen extends StatelessWidget {
                 'з пам\'яті. Слова тут не зараховуються: це практика.',
           ),
           section(
+            Icons.headphones,
+            'Живі голоси',
+            'Діалоги й речення, які записали носії мови. Спершу '
+                'просто послухай із текстом перед очима, потім повторюй. Люди '
+                'говорять не так рівно, як синтезатор: склади зливаються, '
+                'легкі тони майже зникають. До цього вухо й звикає.',
+          ),
+          section(
             Icons.draw_outlined,
             'Писати ієрогліфи',
             'Спершу дивишся, як ведуть риски, потім обводиш зразок, потім '
@@ -1019,6 +1027,11 @@ void showAbout(BuildContext context) {
         'Слова й склади: записи носіїв із проєкту Audio Cmn, читають '
         'Yue Tan і Chen Wang (CC BY-SA 4.0). Речення: синтез Kokoro '
         '(Apache-2.0). Розпізнавання: sherpa-onnx. '
+        'Живі діалоги: Chinese Dialogues Podcast, Wen-Hua Teng, COERLL, '
+        'University of Texas at Austin (CC BY), поділено на репліки, додано '
+        'переклад. '
+        'Живі речення й частина слів: AISHELL-3, Beijing Shell Shell '
+        'Technology (Apache-2.0). '
         'Риски ієрогліфів: Make Me a Hanzi, шрифти Arphic '
         '(Arphic Public License).\n\n'
         'Матеріали ще не перевіряв носій мови.',

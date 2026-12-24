@@ -5,6 +5,7 @@ import 'package:vymova_zh/src/articles.dart';
 import 'package:vymova_zh/src/grammar.dart';
 import 'package:vymova_zh/src/letters.dart';
 import 'package:vymova_zh/src/menu_screens.dart';
+import 'package:vymova_zh/src/native_talks.dart';
 import 'package:vymova_zh/src/phrases.dart';
 import 'package:vymova_zh/src/pictures.dart';
 import 'package:vymova_zh/src/pinyin.dart';
@@ -68,7 +69,7 @@ void main() {
     for (final t in allTalks) {
       expect(ids, containsAll(t.groups), reason: t.id);
     }
-    for (final d in dialogues) {
+    for (final d in [...dialogues, ...nativeTalks]) {
       expect(d.lines.any((s) => s.partner), isTrue);
       expect(d.lines.any((s) => !s.partner), isTrue);
     }

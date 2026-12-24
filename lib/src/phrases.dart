@@ -4,6 +4,9 @@
 /// співрозмовника (partner: true) озвучує чоловічий голос, решту жіночий.
 library;
 
+import 'native_sentences.dart';
+import 'native_talks.dart';
+
 class Say {
   const Say(this.id, this.zh, this.pinyin, this.uk, {this.partner = false});
 
@@ -28,6 +31,7 @@ class Talk {
     required this.groups,
     this.level = '1',
     this.isDialogue = false,
+    this.native = false,
     this.part = 1,
   });
 
@@ -44,6 +48,9 @@ class Talk {
   /// Групи слів, на яких побудовані фрази.
   final List<String> groups;
   final bool isDialogue;
+
+  /// Записано живими людьми, а не синтезовано.
+  final bool native;
 
   /// Частина рівня, як у WordGroup.part.
   final int part;
@@ -6342,4 +6349,9 @@ const dialogues = <Talk>[
   ),
 ];
 
-List<Talk> get allTalks => [...sentenceSets, ...dialogues];
+List<Talk> get allTalks => [
+  ...sentenceSets,
+  ...dialogues,
+  ...nativeTalks,
+  ...nativeSentences,
+];

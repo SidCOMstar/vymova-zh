@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vymova_zh/src/lesson.dart';
 import 'package:vymova_zh/src/letters_screen.dart';
 import 'package:vymova_zh/src/level_test.dart';
+import 'package:vymova_zh/src/native_talks.dart';
 import 'package:vymova_zh/src/phrases.dart';
 import 'package:vymova_zh/src/progress.dart';
 import 'package:vymova_zh/src/talk_screen.dart';
@@ -162,6 +163,31 @@ void main() {
     await _doubleTap(tester, Icons.skip_next);
     await _wait(tester, 200);
     expect(find.text('${set.title} 2/${set.lines.length}'), findsOneWidget);
+    await _close(tester);
+  });
+
+  testWidgets('native dialogue: listening plays every line, no recording', (
+    tester,
+  ) async {
+    final talk = nativeTalks.first;
+    late Progress progress;
+    final audio = await _open(tester, (a, p) {
+      progress = p;
+      return TalkListScreen(audio: a, progress: p);
+    });
+    await tester.tap(find.text('Живі голоси'));
+    await _wait(tester, 600);
+    await tester.tap(find.text(talk.title));
+    await _wait(tester, 600);
+    await tester.tap(find.text('Послухати'));
+    await _wait(tester, 8000);
+    expect(find.text('Прослухано'), findsOneWidget);
+    expect(audio.spoken.length, talk.lines.length);
+    expect(audio.recording, isFalse);
+    expect(progress.talksDone, isNot(contains(talk.id)));
+    await tester.tap(find.text('Говорити'));
+    await _wait(tester, 6000);
+    expect(find.text('Прослухано'), findsNothing);
     await _close(tester);
   });
 
