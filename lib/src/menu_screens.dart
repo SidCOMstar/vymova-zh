@@ -17,6 +17,7 @@ import 'voice_test_screen.dart';
 import 'words.dart';
 import 'writing_screen.dart';
 import 'edition.dart';
+import 'extra_words.dart';
 
 /// Нагорода-можливість за повністю вивчену групу.
 const rewards = <String, (String, String)>{
@@ -167,7 +168,7 @@ const rewards = <String, (String, String)>{
   'pattern11': ('🎯', 'Говоритимеш живими схемами, як місцеві'),
 };
 
-const appVersion = '0.21.0';
+const appVersion = '0.22.0';
 
 List<Word> get allWords => [for (final g in groups) ...g.words];
 
@@ -221,15 +222,21 @@ class ProfileScreen extends StatelessWidget {
               '${progress.lettersDone.length} з ${letters.length}',
             ),
           ),
-          const ListTile(
-            leading: Icon(Icons.construction_outlined),
-            title: Text('Скоро'),
-            subtitle: Text('Письмо ієрогліфів, решта HSK 1, тони в реченнях.'),
-          ),
         ],
       ),
     );
   }
+}
+
+/// Які слова показує словник.
+enum _Shelf {
+  all('Усі'),
+  lessons('З уроків'),
+  extra('Додаткові');
+
+  const _Shelf(this.title);
+
+  final String title;
 }
 
 class DictionaryScreen extends StatefulWidget {
@@ -249,20 +256,38 @@ class DictionaryScreen extends StatefulWidget {
 class _DictionaryScreenState extends State<DictionaryScreen> {
   final _search = TextEditingController();
 
+  _Shelf _shelf = _Shelf.all;
+
   /// Рядки списку: заголовок групи (слово null) або слово.
   late List<(WordGroup, Word?)> _rows = _find('');
   Timer? _typing;
 
-  static List<(WordGroup, Word?)> _find(String query) {
-    final rows = <(WordGroup, Word?)>[];
-    for (final g in groups) {
-      final words = g.words.where((w) => wordMatches(w, query)).toList();
-      if (words.isEmpty) continue;
-      rows.add((g, null));
-      rows.addAll([for (final w in words) (g, w)]);
+  /// Без запиту: слова за групами. Із запитом: одним списком, найточніші
+  /// збіги вгорі.
+  List<(WordGroup, Word?)> _find(String query) {
+    final shown = [
+      if (_shelf != _Shelf.extra) ...groups,
+      if (_shelf != _Shelf.lessons) ...extraGroups,
+    ];
+    if (query.trim().isEmpty) {
+      return [
+        for (final g in shown) ...[(g, null), for (final w in g.words) (g, w)],
+      ];
     }
-    return rows;
+    final found = List.generate(4, (_) => <(WordGroup, Word?)>[]);
+    for (final g in shown) {
+      for (final w in g.words) {
+        final rank = matchRank(w, query);
+        if (rank != null) found[rank].add((g, w));
+      }
+    }
+    return [for (final f in found) ...f];
   }
+
+  void _pick(_Shelf shelf) => setState(() {
+    _shelf = shelf;
+    _rows = _find(_search.text);
+  });
 
   /// Шукаємо, коли людина на мить перестала друкувати, а не на кожну літеру.
   void _onTyped() {
@@ -317,7 +342,9 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     }
     return ListTile(
       leading: Icon(
-        progress.isLearned(w.id)
+        w.sentence.isEmpty
+            ? Icons.volume_up_outlined
+            : progress.isLearned(w.id)
             ? Icons.check_circle
             : progress.isStarted(w.id)
             ? Icons.timelapse
@@ -351,6 +378,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
       appBar: AppBar(title: const Text('Словник')),
       body: SafeArea(
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
@@ -370,6 +398,23 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                           onPressed: _clear,
                         ),
                 ),
+              ),
+            ),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Row(
+                children: [
+                  for (final s in _Shelf.values)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text(s.title),
+                        selected: _shelf == s,
+                        onSelected: (_) => _pick(s),
+                      ),
+                    ),
+                ],
               ),
             ),
             Expanded(
@@ -1025,12 +1070,16 @@ void showAbout(BuildContext context) {
         'Безкоштовно, без реклами, працює без інтернету. '
         'Відкритий код (GPL-3.0).\n\n'
         'Слова й склади: записи носіїв із проєкту Audio Cmn, читають '
-        'Yue Tan і Chen Wang (CC BY-SA 4.0). Речення: синтез Kokoro '
+        'Yue Tan і Chen Wang (CC BY-SA 4.0). Додаткові слова: Yue Tan, '
+        'Shtooka і Канський університет (CC BY-SA 3.0 US), переклад '
+        'додано. Окремі слова: Association Shtooka (CC BY 3.0) і Luilui6666, '
+        'Lingua Libre (CC BY-SA 4.0). '
+        'Речення й частина слів: синтез Kokoro '
         '(Apache-2.0). Розпізнавання: sherpa-onnx. '
         'Живі діалоги: Chinese Dialogues Podcast, Wen-Hua Teng, COERLL, '
         'University of Texas at Austin (CC BY), поділено на репліки, додано '
         'переклад. '
-        'Живі речення й частина слів: AISHELL-3, Beijing Shell Shell '
+        'Живі речення: AISHELL-3, Beijing Shell Shell '
         'Technology (Apache-2.0). '
         'Риски ієрогліфів: Make Me a Hanzi, шрифти Arphic '
         '(Arphic Public License).\n\n'

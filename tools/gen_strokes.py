@@ -26,7 +26,8 @@ NOTICE = '''# Stroke data for Vymova ZH. Derived from the Arphic PL fonts via Ma
 def main():
     src = Path(sys.argv[1])
     text = ''.join((ROOT / 'lib/src' / f).read_text(encoding='utf8') for f in
-                   ('words.dart', 'grammar.dart', 'phrases.dart', 'articles.dart', 'writing_rules.dart'))
+                   ('words.dart', 'grammar.dart', 'phrases.dart', 'articles.dart', 'writing_rules.dart',
+                    'extra_words.dart'))
     rows, missing = [], []
     for c in sorted({c for c in text if '\u4e00' <= c <= '\u9fff'}):
         f = src / f'{c}.json'

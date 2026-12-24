@@ -5,6 +5,7 @@
 після make_audio.py. Слова, озвучені синтезом, пропускаємо (NO_REF): тони
 окремого слова Kokoro вимовляє неточно.
 """
+import json
 import sys
 import tempfile
 from pathlib import Path
@@ -32,8 +33,10 @@ def lost_fall(curve, syllables):
 
 def main():
     audio = ROOT / 'assets/audio'
+    whole = json.loads((ROOT / 'tools/audio/whole_words.json').read_text(encoding='utf8'))
+    synthetic = {n for n, zh, *_ in plan() if n.startswith('w_') and whole.get(zh, [''])[0] == 'kokoro'}
     files = [(f, f.stem) for p in ('w_*.ogg', 'y_*.ogg') for f in sorted(audio.glob(p))
-             if f.stem not in NO_REF]
+             if f.stem not in NO_REF | synthetic and not f.stem.startswith('w_x_')]
     with tempfile.TemporaryDirectory() as tmp:
         names, _, x = features(files, sys.argv[1] if len(sys.argv) > 1 else 'dart', tmp)
     # Скрипучий голос збиває вимірювання на октаву: такий графік лише заплутає.

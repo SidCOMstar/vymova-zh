@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vymova_zh/src/articles.dart';
+import 'package:vymova_zh/src/extra_words.dart';
 import 'package:vymova_zh/src/grammar.dart';
 import 'package:vymova_zh/src/letters.dart';
 import 'package:vymova_zh/src/menu_screens.dart';
@@ -14,10 +15,11 @@ import 'package:vymova_zh/src/words.dart';
 void main() {
   final lessons = [...rules, ...articles];
   final words = [for (final g in groups) ...g.words];
+  final extra = [for (final g in extraGroups) ...g.words];
 
   test('ids are unique and safe for file names', () {
     final ids = [
-      for (final w in words) 'w_${w.id}',
+      for (final w in [...words, ...extra]) 'w_${w.id}',
       for (final t in allTalks)
         for (final s in t.lines) 'p_${s.id}',
       for (final r in lessons) 'r_${r.id}',
@@ -35,6 +37,7 @@ void main() {
         (w.zh, w.pinyin),
         (w.sentence, w.sentencePinyin),
       ],
+      for (final w in extra) (w.zh, w.pinyin),
       for (final t in allTalks)
         for (final s in t.lines) (s.zh, s.pinyin),
       for (final r in lessons)
@@ -44,6 +47,13 @@ void main() {
       expect(syllables(py).length, hanziOf(zh).length, reason: '$zh / $py');
       expect(py, matches(RegExp(r'^[a-zāáǎàēéěèīíǐìōóǒòūúǔùüǖǘǚǜ ]+$')));
     }
+  });
+
+  test('extra words do not repeat the lessons', () {
+    final zh = [for (final w in extra) w.zh];
+    expect(zh.toSet().length, zh.length);
+    expect(zh.toSet().intersection({for (final w in words) w.zh}), isEmpty);
+    expect(extra.where((w) => w.uk.length < 2), isEmpty);
   });
 
   test('sentences contain their word', () {
@@ -118,6 +128,7 @@ void main() {
         'assets/audio/w_${w.id}.ogg',
         'assets/audio/s_${w.id}.ogg',
       ],
+      for (final w in extra) 'assets/audio/w_${w.id}.ogg',
       for (final t in allTalks)
         for (final s in t.lines) s.asset,
       for (final r in lessons)

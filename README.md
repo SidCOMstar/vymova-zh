@@ -4,8 +4,8 @@
 інтернету, безкоштовний, без реклами. Код виріс із
 [Vymova](https://github.com/SidCOMstar/Vymova-app), ліцензія GPL-3.0.
 
-**Стан: прототип 0.21.** 3552 слова: HSK 1–4, увесь HSK 5 і службові слова HSK 6, вісім сторінок піньїню й тонів,
-291 правило граматики з вправами, п'ять довгих статей про будову мови, 87 діалогів, живі голоси (70 діалогів і 95 речень, які записали носії), вправа з писання 1534 ієрогліфів. Тексти й озвучку ще не
+**Стан: прототип 0.22.** 3552 слова в уроках і ще 5507 у словнику: HSK 1–4, увесь HSK 5 і службові слова HSK 6, вісім сторінок піньїню й тонів,
+291 правило граматики з вправами, п'ять довгих статей про будову мови, 87 діалогів, живі голоси (70 діалогів і 95 речень, які записали носії), вправа з писання 2870 ієрогліфів. Тексти й озвучку ще не
 перевіряв носій мови.
 
 ## Як влаштовано
@@ -47,11 +47,20 @@ flutter build apk --release --target-platform android-arm64
 - Записи слів і складів: [Audio-CMN](https://github.com/hugolpz/audio-cmn/)
   (CC BY-SA 4.0, 2015), Chen Wang, Yue Tan, Nicolas Vion, Hugo Pierre Lopez.
   Обрізано тишу, вирівняно гучність.
+- Додаткові слова словника: збірка `cmn-caen-tan`, читає Yue Tan, Copyright (c) 2009, проєкт Shtooka і Канський
+  університет ([CC BY-SA 3.0 US](https://creativecommons.org/licenses/by-sa/3.0/us/),
+  [звідки](https://fsi-languages.yojik.eu/audiocollections/)). Обрізано тишу, вирівняно гучність, виправлено
+  піньїнь, додано український переклад. Список `tools/extra_words.tsv` і самі записи поширюються на тих самих умовах.
+- 16 слів (互联网, 从不, 冰箱, 出租车, 午餐, 卫生间, 外公, 好听, 姐妹, 小孩, 打电话, 早上, 晚安, 果汁, 父母, 班级): Shtooka, `cmn-balm-congcong`, Copyright (c) 2010 Association Shtooka
+  ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/us/)), і `cmn-caen-tan`.
+- Слова 上网, 家人, 开车, 手机, 红色: [Lingua Libre](https://commons.wikimedia.org/wiki/Category:Lingua_Libre_pronunciation-cmn),
+  читає Luilui6666 ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)). Обрізано тишу, вирівняно гучність.
+- Ще 440 слів, для яких вільного запису не знайшлося: синтез Kokoro, `tools/audio/whole_words.py`.
 - Речення: синтез [Kokoro v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) (Apache-2.0).
 - Живі діалоги: [Chinese Dialogues Podcast](https://coerll.utexas.edu/coerll/projects/chinese),
   Wen-Hua Teng, COERLL, University of Texas at Austin (CC BY). Поділено на репліки, додано піньїнь і
   український переклад; нарізка `tools/audio/cut_dialogues.py`.
-- Живі речення й частина слів: [AISHELL-3](https://www.openslr.org/93/), Beijing Shell Shell Technology
+- Живі речення: [AISHELL-3](https://www.openslr.org/93/), Beijing Shell Shell Technology
   (Apache-2.0). Додано піньїнь і переклад; нарізка `tools/audio/cut_aishell.py`.
 - Навчання тонів: Audio-CMN,
   [mp3-chinese-pinyin-sound](https://github.com/davinfifield/mp3-chinese-pinyin-sound) (public domain),

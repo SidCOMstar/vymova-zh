@@ -31,6 +31,34 @@ String _plain(String s) =>
         .replaceAll('ü', 'v')
         .replaceAll("'", '');
 
+/// Наскільки точно слово відповідає запиту: 0 — саме воно, 1 — починається
+/// з запиту, 2 — запит усередині, 3 — лише в реченні, null — не підходить.
+int? matchRank(Word w, String query) {
+  if (!wordMatches(w, query)) return null;
+  final plain = _plain(w.pinyin);
+  final uk = w.uk.toLowerCase();
+  final meanings = uk
+      .replaceAll(RegExp(r'\([^)]*\)'), '')
+      .split(RegExp('[,;:]'))
+      .map((m) => m.trim());
+  var best = 3;
+  for (final v in searchVariants(query)) {
+    final p = _plain(v);
+    final latin = RegExp('^[a-zü]').hasMatch(plainSyllable(v));
+    final rank = w.zh == v || (latin && plain == p) || meanings.contains(v)
+        ? 0
+        : w.zh.startsWith(v) ||
+              (latin && plain.startsWith(p)) ||
+              meanings.any((m) => m.startsWith(v))
+        ? 1
+        : w.zh.contains(v) || uk.contains(v) || (latin && plain.contains(p))
+        ? 2
+        : 3;
+    if (rank < best) best = rank;
+  }
+  return best;
+}
+
 /// Чи підходить слово під запит: ієрогліфами, піньїнем (тони необов'язкові),
 /// українською, з будь-якою розкладкою. Шукає і в реченні з цим словом.
 bool wordMatches(Word w, String query) {

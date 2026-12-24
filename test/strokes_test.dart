@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vymova_zh/src/strokes.dart';
 import 'package:vymova_zh/src/words.dart';
+import 'package:vymova_zh/src/extra_words.dart';
 import 'package:vymova_zh/src/pinyin.dart';
 import 'package:vymova_zh/src/writing_rules.dart';
 
@@ -39,6 +40,8 @@ void main() {
     final need = {
       for (final g in groups)
         for (final w in g.words) ...hanziOf(w.zh + w.sentence),
+      for (final g in extraGroups)
+        for (final w in g.words) ...hanziOf(w.zh),
       for (final r in orderRules) ...hanziOf(r.examples),
       for (final s in basicStrokes) s.sample,
     };

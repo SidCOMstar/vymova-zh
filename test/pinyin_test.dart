@@ -40,4 +40,15 @@ void main() {
     expect(wordMatches(w, 'xyzq'), isFalse);
     expect(wordMatches(w, ' '), isTrue);
   });
+
+  test('the closest match comes first', () {
+    const door = Word('a', '门', 'mén', 'двері', '开门。', 'kāi mén', 'Відчини.');
+    const ticket = Word('b', '门票', 'mén piào', 'вхідний квиток', '', '', '');
+    expect(matchRank(door, 'двері'), 0);
+    expect(matchRank(door, 'men'), 0);
+    expect(matchRank(ticket, '门'), 1);
+    expect(matchRank(ticket, 'квиток'), 2);
+    expect(matchRank(door, 'відчини'), 3);
+    expect(matchRank(ticket, 'двері'), isNull);
+  });
 }
