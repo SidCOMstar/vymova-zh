@@ -11,10 +11,7 @@ import 'progress.dart';
 import 'study_time.dart';
 import 'words.dart';
 
-/// Скільки нових слів за раз.
-const newCardsPerSession = 10;
-
-/// Скільки карток повторення за раз.
+/// Скільки карток повторення за раз, якщо порція нових слів не більша.
 const reviewPerSession = 30;
 
 /// Скільки нових слів показуємо поспіль, перш ніж їх спитати.
@@ -110,7 +107,7 @@ class _CardsScreenState extends State<CardsScreen> {
   List<Word> _fresh(WordGroup g) => [
     for (final w in _order[g.id]!)
       if (!_p.isStarted(w.id)) w,
-  ].take(newCardsPerSession).toList();
+  ].take(_p.cardPortion).toList();
 
   Future<void> _practise(List<Word> words) async {
     await Navigator.push(
@@ -149,7 +146,9 @@ class _CardsScreenState extends State<CardsScreen> {
             const SizedBox(height: 16),
             if (due.isNotEmpty) ...[
               FilledButton.icon(
-                onPressed: () => _practise(due.take(reviewPerSession).toList()),
+                onPressed: () => _practise(
+                  due.take(max(reviewPerSession, _p.cardPortion)).toList(),
+                ),
                 icon: const Icon(Icons.event_repeat),
                 label: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
@@ -167,6 +166,29 @@ class _CardsScreenState extends State<CardsScreen> {
                   child: Text('Нові слова: ${fresh.length}'),
                 ),
               ),
+            const SizedBox(height: 16),
+            Text('Нових слів за раз', style: theme.textTheme.titleSmall),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final n in Progress.cardPortions)
+                  ChoiceChip(
+                    label: Text('$n'),
+                    selected: _p.cardPortion == n,
+                    onSelected: (_) async {
+                      await _p.setCardPortion(n);
+                      if (mounted) setState(() {});
+                    },
+                  ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Скільки нових візьмеш сьогодні, стільки ж повторень додасться '
+              'на завтра.',
+              style: theme.textTheme.bodySmall,
+            ),
             const SizedBox(height: 16),
             Text(
               'Це слова зі словника, яких нема в уроках. Уроки важливіші: '

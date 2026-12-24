@@ -4,7 +4,7 @@
 інтернету, безкоштовний, без реклами. Код виріс із
 [Vymova](https://github.com/SidCOMstar/Vymova-app), ліцензія GPL-3.0.
 
-**Стан: прототип 0.24.** 3552 слова в уроках і ще 5507 у словнику (вчити картками): HSK 1–4, увесь HSK 5 і службові слова HSK 6, вісім сторінок піньїню й тонів,
+**Стан: прототип 0.25.** 3552 слова в уроках і ще 5507 у словнику (вчити картками): HSK 1–4, увесь HSK 5 і службові слова HSK 6, вісім сторінок піньїню й тонів,
 333 правила граматики з вправами, п'ять довгих статей про будову мови, 87 діалогів, живі голоси (70 діалогів і 95 речень, які записали носії), вправа з писання 2870 ієрогліфів. Тексти й озвучку ще не
 перевіряв носій мови.
 
@@ -66,6 +66,8 @@ flutter build apk --release --target-platform android-arm64
   [mp3-chinese-pinyin-sound](https://github.com/davinfifield/mp3-chinese-pinyin-sound) (public domain),
   [AISHELL-3](https://www.openslr.org/93/) (Apache-2.0).
 - Розпізнавання: [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0).
+  Модель [icefall-streaming-zipformer-small-ctc-zh-2025-04-01](https://huggingface.co/csukuangfj/icefall-streaming-zipformer-small-ctc-zh-2025-04-01)
+  (Apache-2.0).
 - Риски ієрогліфів: [Make Me a Hanzi](https://github.com/skishore/makemeahanzi) через
   [hanzi-writer-data](https://github.com/chanind/hanzi-writer-data), з шрифтів Arphic
   (Arphic Public License, текст у `assets/strokes/ARPHICPL.TXT`). Відібрано знаки застосунку, змінено формат файлу.

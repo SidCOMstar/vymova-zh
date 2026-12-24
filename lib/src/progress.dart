@@ -178,6 +178,16 @@ class Progress {
   Future<void> setSelectedGroups(Set<String> ids) =>
       _prefs.setStringList('selected_groups', ids.toList());
 
+  /// Скільки нових карток за раз.
+  static const cardPortions = [10, 20, 50, 100];
+  int get cardPortion {
+    final n = _prefs.getInt('card_portion');
+    return cardPortions.contains(n) ? n! : cardPortions.first;
+  }
+
+  Future<void> setCardPortion(int value) =>
+      _prefs.setInt('card_portion', value);
+
   /// Автоматичний запис через секунду після еталону.
   bool get autoRecord => _prefs.getBool('auto_record') ?? true;
   Future<void> setAutoRecord(bool value) =>
@@ -319,6 +329,9 @@ class Progress {
     }
     if (_scoreKey.hasMatch(key)) {
       return value is int && value >= 0 && value <= 100 ? value : null;
+    }
+    if (key == 'card_portion') {
+      return cardPortions.contains(value) ? value : null;
     }
     if (_boolKeys.contains(key)) return value is bool ? value : null;
     if (_textKeys.contains(key)) return value is String ? value : null;

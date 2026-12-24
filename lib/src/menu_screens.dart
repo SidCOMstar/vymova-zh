@@ -169,7 +169,7 @@ const rewards = <String, (String, String)>{
   'pattern11': ('🎯', 'Говоритимеш живими схемами, як місцеві'),
 };
 
-const appVersion = '0.24.0';
+const appVersion = '0.25.0';
 
 List<Word> get allWords => [for (final g in groups) ...g.words];
 
@@ -1122,7 +1122,7 @@ void showAbout(BuildContext context) {
         'додано. Окремі слова: Association Shtooka (CC BY 3.0) і Luilui6666, '
         'Lingua Libre (CC BY-SA 4.0). '
         'Речення й частина слів: синтез Kokoro '
-        '(Apache-2.0). Розпізнавання: sherpa-onnx. '
+        '(Apache-2.0). Розпізнавання: sherpa-onnx, модель icefall (Apache-2.0). '
         'Живі діалоги: Chinese Dialogues Podcast, Wen-Hua Teng, COERLL, '
         'University of Texas at Austin (CC BY), поділено на репліки, додано '
         'переклад. '

@@ -167,6 +167,13 @@ void main() {
         home: CardsScreen(audio: FakeAudio(), progress: p),
       ),
     );
+    await t.tap(find.text('50'));
+    await t.pumpAndSettle();
+    expect(find.text('Нові слова: 50'), findsOneWidget);
+    expect(p.exportData()['card_portion'], 50);
+    expect(Progress.validValue('card_portion', 7), isNull);
+    await t.tap(find.text('10'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Нові слова: 10'));
     await t.pumpAndSettle();
     expect(find.text('Картка 1/20'), findsOneWidget);
