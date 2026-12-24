@@ -1132,8 +1132,8 @@ const nativeTalks = <Talk>[
       ),
       Say(
         'cd30_4',
-        '我也姓王。我叫王贵。',
-        'wǒ yě xìng wáng wǒ jiào wáng guì',
+        '啊，我也姓王。我叫王贵。',
+        'a wǒ yě xìng wáng wǒ jiào wáng guì',
         'Я теж Ван. Ван Гуй.',
         partner: true,
       ),
@@ -1620,8 +1620,8 @@ const nativeTalks = <Talk>[
       Say('cd42_1', '小李，你好！', 'xiǎo lǐ nǐ hǎo', 'Сяо Лі, привіт!'),
       Say(
         'cd42_2',
-        '老王，是你！',
-        'lǎo wáng shì nǐ',
+        '啊，老王，是你！',
+        'a lǎo wáng shì nǐ',
         'Лао Ван, це ти!',
         partner: true,
       ),
@@ -1836,8 +1836,8 @@ const nativeTalks = <Talk>[
       ),
       Say(
         'cd44_14',
-        '谢谢，你人太好了！',
-        'xiè xie nǐ rén tài hǎo le',
+        '啊，谢谢，你人太好了！',
+        'a xiè xie nǐ rén tài hǎo le',
         'Дякую, ти такий добрий!',
         partner: true,
       ),
@@ -2034,8 +2034,8 @@ const nativeTalks = <Talk>[
       ),
       Say(
         'cd47_4',
-        '是吗？为什么你认识她可是她不认识你？',
-        'shì ma wèi shén me nǐ rèn shi tā kě shì tā bú rèn shi nǐ',
+        '哦，是吗？为什么你认识她可是她不认识你？',
+        'ò shì ma wèi shén me nǐ rèn shi tā kě shì tā bú rèn shi nǐ',
         'Справді? Чому Ви її знаєте, а вона Вас ні?',
       ),
       Say(
@@ -2163,8 +2163,8 @@ const nativeTalks = <Talk>[
       ),
       Say(
         'cd49_6',
-        '是吗？你女朋友今天为什么请客？',
-        'shì ma nǐ nǚ péng you jīn tiān wèi shén me qǐng kè',
+        '哦，是吗？你女朋友今天为什么请客？',
+        'ò shì ma nǐ nǚ péng you jīn tiān wèi shén me qǐng kè',
         'Справді? А з якої нагоди вона пригощає?',
       ),
       Say(
@@ -2311,8 +2311,8 @@ const nativeTalks = <Talk>[
       ),
       Say(
         'cd50_10',
-        '太好了！我这个星期六没有事，',
-        'tài hǎo le wǒ zhè gè xīng qī liù méi yǒu shì',
+        '啊，太好了！我这个星期六没有事，',
+        'a tài hǎo le wǒ zhè gè xīng qī liù méi yǒu shì',
         'Чудово! У цю суботу я вільна',
         partner: true,
       ),
@@ -3344,8 +3344,8 @@ const nativeTalks = <Talk>[
       ),
       Say(
         'cd57_8',
-        '小张，你好！有事吗？',
-        'xiǎo zhāng nǐ hǎo yǒu shì ma',
+        '啊，小张，你好！有事吗？',
+        'a xiǎo zhāng nǐ hǎo yǒu shì ma',
         'Сяо Чжан, привіт! Щось сталося?',
       ),
       Say(
@@ -3430,8 +3430,8 @@ const nativeTalks = <Talk>[
       ),
       Say(
         'cd57_21',
-        '我找一下，在这儿。',
-        'wǒ zhǎo yí xià zài zhè r',
+        '我找一下，啊，在这儿。',
+        'wǒ zhǎo yí xià a zài zhè r',
         'Зараз знайду, ось.',
         partner: true,
       ),
@@ -4272,8 +4272,8 @@ const nativeTalks = <Talk>[
       ),
       Say(
         'cd68_16',
-        '是吗？对不起。你喝得多不多？',
-        'shì ma duì bu qǐ nǐ hē de duō bù duō',
+        '哦，是吗？对不起。你喝得多不多？',
+        'ò shì ma duì bu qǐ nǐ hē de duō bù duō',
         'Справді? Вибач. І багато випив?',
       ),
       Say(

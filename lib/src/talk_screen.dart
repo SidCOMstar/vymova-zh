@@ -159,7 +159,7 @@ class _TalkListScreenState extends State<TalkListScreen> {
               ),
               title: Text(t.title),
               subtitle: Text(
-                '${t.about} · ${t.isDialogue ? 'реплік' : 'речень'}: '
+                '${t.about} · ${t.isDialogue ? 'реплік' : 'речень'}:\u00A0'
                 '${t.lines.length}',
               ),
               trailing: done.contains(t.id)
