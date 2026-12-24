@@ -80,18 +80,27 @@ class Progress {
     await _addToDay('study_words', 1);
   }
 
+  /// Відповідь на картку. Якщо сьогодні була помилка ([missed]), слово
+  /// відступає на крок назад і повертається завтра.
+  Future<void> markCard(String wordId, {bool missed = false}) async {
+    if (!missed) return markLearned(wordId);
+    if (isDoneForNow(wordId)) return;
+    await _setStep(wordId, max(0, _step(wordId) - 1), 1);
+    await _addToDay('study_words', 1);
+  }
+
   /// Наступний крок повторення.
-  Future<void> _advance(String wordId) async {
+  Future<void> _advance(String wordId) {
     final next = (_step(wordId) + 1).clamp(0, intervals.length - 1);
+    return _setStep(wordId, next, intervals[next]);
+  }
+
+  Future<void> _setStep(String wordId, int next, int days) async {
     await _prefs.setInt('step_$wordId', next);
     final day = _today();
     await _prefs.setInt(
       'due_$wordId',
-      DateTime(
-        day.year,
-        day.month,
-        day.day + intervals[next],
-      ).millisecondsSinceEpoch,
+      DateTime(day.year, day.month, day.day + days).millisecondsSinceEpoch,
     );
   }
 

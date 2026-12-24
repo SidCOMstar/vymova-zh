@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vymova_zh/src/articles.dart';
 import 'package:vymova_zh/src/audio.dart';
+import 'package:vymova_zh/src/cards.dart';
+import 'package:vymova_zh/src/extra_words.dart';
 import 'package:vymova_zh/src/grammar.dart';
 import 'package:vymova_zh/src/grammar_screen.dart';
 import 'package:vymova_zh/src/home.dart';
@@ -89,6 +91,17 @@ void main() {
         File('assets/strokes/strokes.txt').readAsStringSync(),
       );
       await show(WritingScreen(audio: audio, progress: p));
+      await show(CardsScreen(audio: audio, progress: p));
+      final byLength = [for (final g in extraGroups) ...g.words]
+        ..sort((a, b) => (b.zh + b.uk).length.compareTo((a.zh + a.uk).length));
+      for (final w in byLength.take(150)) {
+        await show(CardPracticeScreen(words: [w], audio: audio, progress: p));
+        await tester.tap(find.text('Далі'));
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.tap(find.byType(OutlinedButton).first);
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(tester.takeException(), isNull, reason: w.zh);
+      }
       await show(StrokeRulesScreen(book: book));
       for (final i in writingItems()) {
         await show(

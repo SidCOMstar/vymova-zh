@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import 'audio.dart';
+import 'cards.dart';
 import 'grammar_screen.dart';
 import 'lesson.dart';
 import 'level_test.dart';
@@ -150,6 +151,7 @@ class _HomeScreenState extends State<HomeScreen> {
     ];
     final learned = p.learnedCount(ids);
     final due = _due;
+    final cardsDue = dueCards(p).length;
     final (planTitle, planWords) = _plan;
     final planLearned = p.learnedCount(planWords.map((w) => w.id));
     final lettersDone = p.lettersDone;
@@ -222,9 +224,12 @@ class _HomeScreenState extends State<HomeScreen> {
                       )
                     else
                       Text(
-                        due.isEmpty
+                        due.isEmpty && cardsDue == 0
                             ? 'Прогрес рівня · сьогодні повторювати нічого'
-                            : 'Прогрес рівня · на повторення чекає ${due.length}',
+                            : due.isEmpty
+                            ? 'На повторення чекає карток: $cardsDue'
+                            : 'На повторення чекає слів: ${due.length}'
+                                  '${cardsDue == 0 ? '' : ', карток: $cardsDue'}',
                         style: theme.textTheme.bodySmall,
                       ),
                   ],
@@ -731,6 +736,7 @@ class _Menu extends StatelessWidget {
       open(screen);
     }
 
+    final cardsDue = dueCards(progress).length;
     return Drawer(
       child: ListView(
         children: [
@@ -760,6 +766,16 @@ class _Menu extends StatelessWidget {
             leading: const Icon(Icons.menu_book_outlined),
             title: const Text('Словник'),
             onTap: () => go(DictionaryScreen(progress: progress, audio: audio)),
+          ),
+          ListTile(
+            leading: const Icon(Icons.style_outlined),
+            title: const Text('Картки'),
+            subtitle: Text(
+              cardsDue == 0
+                  ? 'Більше слів, ніж в уроках'
+                  : 'Повторити: $cardsDue',
+            ),
+            onTap: () => go(CardsScreen(audio: audio, progress: progress)),
           ),
           ListTile(
             leading: const Icon(Icons.graphic_eq),

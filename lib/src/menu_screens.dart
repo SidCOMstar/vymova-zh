@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'audio.dart';
 import 'backup.dart';
+import 'cards.dart';
 import 'hanzi_text.dart';
 import 'lesson.dart' show requiredRepeats;
 import 'letters.dart';
@@ -168,7 +169,7 @@ const rewards = <String, (String, String)>{
   'pattern11': ('🎯', 'Говоритимеш живими схемами, як місцеві'),
 };
 
-const appVersion = '0.23.0';
+const appVersion = '0.24.0';
 
 List<Word> get allWords => [for (final g in groups) ...g.words];
 
@@ -201,6 +202,10 @@ class ProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final learned = progress.learnedCount(allWords.map((w) => w.id));
     final level = currentLevel(progress);
+    final extraIds = [
+      for (final g in extraGroups)
+        for (final w in g.words) w.id,
+    ];
     return Scaffold(
       appBar: AppBar(title: const Text('Профіль')),
       body: ListView(
@@ -214,6 +219,14 @@ class ProfileScreen extends StatelessWidget {
             leading: const Icon(Icons.menu_book_outlined),
             title: const Text('Вивчено слів'),
             subtitle: Text('$learned з ${allWords.length}'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.style_outlined),
+            title: const Text('Вивчено картками'),
+            subtitle: Text(
+              '${extraIds.where(progress.isLearned).length}'
+              ' з ${extraIds.length}',
+            ),
           ),
           ListTile(
             leading: const Icon(Icons.abc),
@@ -306,6 +319,17 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     });
   }
 
+  Future<void> _cards() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            CardsScreen(audio: widget.audio, progress: widget.progress),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
   /// Усі ієрогліфи слова по черзі.
   Future<void> _write(Word w) async {
     final seen = <String>{};
@@ -342,12 +366,12 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     }
     return ListTile(
       leading: Icon(
-        w.sentence.isEmpty
-            ? Icons.volume_up_outlined
-            : progress.isLearned(w.id)
+        progress.isLearned(w.id)
             ? Icons.check_circle
             : progress.isStarted(w.id)
             ? Icons.timelapse
+            : w.sentence.isEmpty
+            ? Icons.volume_up_outlined
             : Icons.circle_outlined,
       ),
       title: Text('${w.zh}  ${joinedPinyin(w.pinyin)}', locale: zhLocale),
@@ -417,6 +441,15 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                 ],
               ),
             ),
+            if (_shelf == _Shelf.extra)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: FilledButton.tonalIcon(
+                  onPressed: _cards,
+                  icon: const Icon(Icons.style_outlined),
+                  label: const Text('Вчити картками'),
+                ),
+              ),
             Expanded(
               child: _rows.isEmpty
                   ? const Center(child: Text('Нічого не знайдено'))
@@ -785,6 +818,10 @@ class StatsScreen extends StatelessWidget {
           _StatRow('Чекають повторення', '$due'),
           _StatRow('Пройдено груп', '$finished / ${groups.length}'),
           _StatRow(
+            'Вивчено картками',
+            '${extraGroups.fold(0, (n, g) => n + p.learnedCount(g.words.map((w) => w.id)))}',
+          ),
+          _StatRow(
             'Речення та діалоги',
             '${p.talksDone.length} / ${allTalks.length}',
           ),
@@ -1008,7 +1045,17 @@ class RulesScreen extends StatelessWidget {
           section(
             Icons.timelapse,
             'Значки в словнику',
-            '○ ще не вчили, ◔ вчиш зараз, ✓ вивчене.',
+            '○ ще не вчили, ◔ вчиш зараз, ✓ вивчене. Гучномовець стоїть '
+                'біля додаткових слів, яких нема в уроках.',
+          ),
+          section(
+            Icons.style_outlined,
+            'Картки',
+            'Додаткові слова словника без уроку: нове слово спершу '
+                'бачиш і чуєш, потім обираєш відповідь із чотирьох. Першого '
+                'дня впізнаєш за ієрогліфами, другого на слух, третього сам '
+                'обираєш ієрогліфи. Розклад повторень той самий, що й у '
+                'словах уроку, а після помилки слово приходить завтра.',
           ),
           section(
             Icons.flag_outlined,
