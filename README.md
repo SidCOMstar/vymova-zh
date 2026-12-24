@@ -41,6 +41,10 @@ flutter build apk --release --target-platform android-arm64
   даремно 1–4%. На записах учнів не перевірено.
 - У реченнях і словах із трьох складів тони не перевіряються.
 
+## Google Play
+
+Опис, відповіді про безпеку даних і знімки екрана: `docs/play/`. Політика приватності: [docs/PRIVACY.md](docs/PRIVACY.md).
+
 ## Матеріали
 
 - Записи слів і складів: [Audio-CMN](https://github.com/hugolpz/audio-cmn/)
