@@ -6,6 +6,7 @@ import 'articles.dart';
 import 'audio.dart';
 import 'grammar.dart';
 import 'hanzi_text.dart';
+import 'literal_text.dart';
 import 'number_builder.dart';
 import 'phrases.dart';
 import 'progress.dart';
@@ -397,9 +398,9 @@ class _RuleScreenState extends State<RuleScreen> with StudyTime<RuleScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(e.uk, style: theme.textTheme.titleSmall),
-                    Text(
-                      'дослівно: ${e.literal}',
-                      style: theme.textTheme.bodySmall,
+                    LiteralText(
+                      e.literal,
+                      shown: literalAlwaysShown(_rule.level),
                     ),
                   ],
                 ),

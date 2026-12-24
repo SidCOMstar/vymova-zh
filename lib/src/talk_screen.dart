@@ -6,6 +6,7 @@ import 'audio.dart';
 import 'edition.dart';
 import 'hanzi_text.dart';
 import 'lesson.dart';
+import 'military.dart';
 import 'native_sentences.dart';
 import 'native_talks.dart';
 import 'phrases.dart';
@@ -211,7 +212,7 @@ class _TalkTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final gs = groups.where((g) => talk.groups.contains(g.id)).toList();
+    final gs = allGroups.where((g) => talk.groups.contains(g.id)).toList();
     final ids = [for (final g in gs) ...g.words.map((w) => w.id)];
     final started = ids.where(progress.isStarted).length;
     final ready = ids.isEmpty || started * 2 >= ids.length;

@@ -179,16 +179,16 @@ def plan():
     """(файл, ієрогліфи, піньїнь, голос, вид)"""
     q = r"'((?:[^'\\]|\\.)*)'"
     s = r',\s*'
-    words = (SRC / 'words.dart').read_text(encoding='utf8')
+    words, talks, grammar = (''.join((SRC / f).read_text(encoding='utf8') for f in fs) for fs in (
+        ('words.dart', 'military.dart'), ('phrases.dart', 'military.dart'),
+        ('grammar.dart', 'articles.dart', 'military.dart')))
     jobs = []
     for m in re.finditer(rf'Word\(\s*{q}{s}{q}{s}{q}{s}{q}{s}{q}{s}{q}', words):
         i, zh, py, _, sz, sp = m.groups()
         jobs += [(f'w_{i}', zh, py, WOMAN, 'word'), (f's_{i}', sz, sp, WOMAN, 'text')]
     for m in re.finditer(rf'Say\(\s*{q}{s}{q}{s}{q}{s}{q}(\s*,\s*partner: true)?',
-                         (SRC / 'phrases.dart').read_text(encoding='utf8')):
+                         talks):
         jobs.append((f'p_{m[1]}', m[2], m[3], MAN if m[5] else WOMAN, 'text'))
-    grammar = ''.join((SRC / f).read_text(encoding='utf8')
-                      for f in ('grammar.dart', 'articles.dart'))
     for part in grammar.split('\n  Rule(\n')[1:]:
         rid = re.match(rf'\s*{q}', part)[1]
         for n, e in enumerate(re.finditer(rf'Example\(\s*{q}{s}{q}', part)):

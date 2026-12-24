@@ -9,6 +9,8 @@ import 'cards.dart';
 import 'hanzi_text.dart';
 import 'lesson.dart' show requiredRepeats;
 import 'letters.dart';
+import 'goal.dart';
+import 'military.dart';
 import 'pinyin.dart';
 import 'progress.dart';
 import 'phrases.dart' show allTalks;
@@ -169,7 +171,7 @@ const rewards = <String, (String, String)>{
   'pattern11': ('🎯', 'Говоритимеш живими схемами, як місцеві'),
 };
 
-const appVersion = '0.25.0';
+const appVersion = '0.26.0';
 
 List<Word> get allWords => [for (final g in groups) ...g.words];
 
@@ -279,7 +281,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   /// збіги вгорі.
   List<(WordGroup, Word?)> _find(String query) {
     final shown = [
-      if (_shelf != _Shelf.extra) ...groups,
+      if (_shelf != _Shelf.extra) ...allGroups,
       if (_shelf != _Shelf.lessons) ...extraGroups,
     ];
     if (query.trim().isEmpty) {
@@ -287,9 +289,12 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
         for (final g in shown) ...[(g, null), for (final w in g.words) (g, w)],
       ];
     }
+    final seen = <String>{};
     final found = List.generate(4, (_) => <(WordGroup, Word?)>[]);
     for (final g in shown) {
       for (final w in g.words) {
+        // Слово військового курсу є й серед додаткових.
+        if (!seen.add(w.id)) continue;
         final rank = matchRank(w, query);
         if (rank != null) found[rank].add((g, w));
       }
@@ -569,6 +574,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
             },
           ),
           const Divider(),
+          ListTile(
+            leading: const Icon(Icons.timer_outlined),
+            title: const Text('Час на день'),
+            subtitle: Text(
+              '${p.dailyMinutes} хв'
+              '${p.dailyMinutes == recommendedMinutes ? ' (радимо)' : ''}',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () async {
+              await chooseDailyGoal(context, p);
+              if (mounted) setState(() {});
+            },
+          ),
           SwitchListTile(
             title: const Text('Автозапис після еталону'),
             subtitle: const Text('Запис вмикається сам через 1 секунду'),
@@ -789,7 +807,7 @@ class StatsScreen extends StatelessWidget {
                 iconColor: theme.colorScheme.primary,
                 value: '${p.minutesOn(today)}',
                 label: 'хв сьогодні',
-                detail: 'слів сьогодні $wordsToday',
+                detail: 'ціль ${p.dailyMinutes}, слів $wordsToday',
               ),
             ],
           ),
@@ -1056,6 +1074,21 @@ class RulesScreen extends StatelessWidget {
                 'дня впізнаєш за ієрогліфами, другого на слух, третього сам '
                 'обираєш ієрогліфи. Розклад повторень той самий, що й у '
                 'словах уроку, а після помилки слово приходить завтра.',
+          ),
+          section(
+            Icons.timer_outlined,
+            'Час на день',
+            'Радимо $recommendedMinutes хвилин: 5–7 нових слів і одне '
+                'правило. Інше число можна обрати на головному екрані або в '
+                'налаштуваннях. Це лише ціль: нічого не блокується, якщо '
+                'сьогодні вийшло менше.',
+          ),
+          section(
+            Icons.military_tech_outlined,
+            'Військовий курс',
+            'Окремий розділ із меню: звання, техніка, команди, радіообмін, '
+                'скорочення. До основного плану не входить. Групи можна '
+                'позначити і в меню вибору слів.',
           ),
           section(
             Icons.flag_outlined,

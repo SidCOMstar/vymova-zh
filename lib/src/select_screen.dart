@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'audio.dart';
 import 'letters.dart';
 import 'letters_screen.dart';
+import 'military.dart';
 import 'menu_screens.dart' show currentLevel, groupFinished, planGroups;
 import 'progress.dart';
 import 'search.dart';
@@ -82,6 +83,25 @@ class _SelectScreenState extends State<SelectScreen> {
     );
   }
 
+  /// Окремий курс: сам до плану не входить, лише якщо позначити групи.
+  Widget _military() {
+    final ids = [
+      for (final g in militaryGroups)
+        for (final w in g.words) w.id,
+    ];
+    return ExpansionTile(
+      key: const PageStorageKey('military'),
+      initiallyExpanded: militaryGroups.any((g) => _selected.contains(g.id)),
+      leading: const Icon(Icons.military_tech_outlined),
+      title: const Text('Військовий курс'),
+      subtitle: Text(
+        'Окремий, за бажанням · вивчено '
+        '${widget.progress.learnedCount(ids)} з ${ids.length}',
+      ),
+      children: [for (final g in militaryGroups) _tile(g, '')],
+    );
+  }
+
   @override
   void dispose() {
     _search.dispose();
@@ -92,7 +112,7 @@ class _SelectScreenState extends State<SelectScreen> {
   Widget build(BuildContext context) {
     final p = widget.progress;
     final q = _search.text.trim().toLowerCase();
-    final shown = groups.where((g) => _matches(g, q)).toList();
+    final shown = allGroups.where((g) => _matches(g, q)).toList();
     return Scaffold(
       appBar: AppBar(title: const Text('Меню вибору слів')),
       body: SafeArea(
@@ -173,6 +193,7 @@ class _SelectScreenState extends State<SelectScreen> {
                         for (final part in partsOfLevel(level.id))
                           _part(level.id, part),
                     ],
+                  if (q.isEmpty) _military(),
                 ],
               ),
             ),

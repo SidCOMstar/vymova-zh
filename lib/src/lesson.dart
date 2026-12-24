@@ -6,6 +6,8 @@ import 'audio.dart';
 import 'grammar.dart';
 import 'grammar_screen.dart';
 import 'hanzi_text.dart';
+import 'literal_text.dart';
+import 'military.dart';
 import 'phrases.dart';
 import 'pinyin.dart';
 import 'pron_score.dart';
@@ -270,15 +272,19 @@ class _LessonScreenState extends State<LessonScreen>
   /// Групи, усі слова яких були в цьому уроці (повторення мішає різні).
   List<WordGroup> get _lessonGroups {
     final ids = widget.words.map((w) => w.id).toSet();
-    return groups
+    return allGroups
         .where((g) => g.words.every((w) => ids.contains(w.id)))
         .toList();
   }
 
+  static bool _literalShown(Word word) => allGroups.any(
+    (g) => literalAlwaysShown(g.level) && g.words.contains(word),
+  );
+
   /// Діалог, для якого слова цих груп головні.
   static Talk? _talkFor(List<WordGroup> gs) {
     final ids = gs.map((g) => g.id).toSet();
-    for (final t in dialogues) {
+    for (final t in [...dialogues, ...militaryTalks]) {
       if (ids.contains(t.groups.first)) return t;
     }
     return null;
@@ -288,7 +294,12 @@ class _LessonScreenState extends State<LessonScreen>
     await widget.audio.deleteLast();
     if (!mounted) return;
     if (_index + 1 >= _words.length) {
-      final rules = [for (final g in _lessonGroups) ...rulesOfGroup(g.id)];
+      final rules = [
+        for (final g in _lessonGroups) ...[
+          ...rulesOfGroup(g.id),
+          ...militaryRules.where((r) => r.group == g.id),
+        ],
+      ];
       final talk = _talkFor(_lessonGroups);
       final next = await showDialog<bool>(
         context: context,
@@ -431,10 +442,10 @@ class _LessonScreenState extends State<LessonScreen>
                                   style: theme.textTheme.titleMedium,
                                 ),
                                 if (word.literal != null)
-                                  Text(
-                                    'дослівно: ${word.literal}',
-                                    textAlign: TextAlign.center,
-                                    style: theme.textTheme.bodySmall,
+                                  LiteralText(
+                                    word.literal!,
+                                    shown: _literalShown(word),
+                                    align: TextAlign.center,
                                   ),
                               ],
                               if (_checking || _result != null) ...[

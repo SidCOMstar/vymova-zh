@@ -5,12 +5,15 @@ import 'package:material_ui/material_ui.dart';
 
 import 'audio.dart';
 import 'cards.dart';
+import 'goal.dart';
 import 'grammar_screen.dart';
 import 'lesson.dart';
 import 'level_test.dart';
 import 'letters.dart';
 import 'letters_screen.dart';
 import 'menu_screens.dart';
+import 'military.dart';
+import 'military_screen.dart';
 import 'pictures.dart';
 import 'progress.dart';
 import 'select_screen.dart';
@@ -82,7 +85,11 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  List<Word> get _due => allWords.where((w) => _p.isDue(w.id)).toList();
+  List<Word> get _due => [
+    for (final g in allGroups)
+      for (final w in g.words)
+        if (_p.isDue(w.id)) w,
+  ];
 
   /// Перша група, у якій є слова, яких ще не почали вчити.
   WordGroup? get _firstUnfinished {
@@ -94,7 +101,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   List<WordGroup> get _selectedGroups {
     final ids = _p.selectedGroups;
-    return groups.where((g) => ids.contains(g.id)).toList();
+    return allGroups.where((g) => ids.contains(g.id)).toList();
   }
 
   /// Група, картинку якої показуємо на головній.
@@ -152,6 +159,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final learned = p.learnedCount(ids);
     final due = _due;
     final cardsDue = dueCards(p).length;
+    final today = p.minutesOn(DateTime.now());
     final (planTitle, planWords) = _plan;
     final planLearned = p.learnedCount(planWords.map((w) => w.id));
     final lettersDone = p.lettersDone;
@@ -185,7 +193,7 @@ class _HomeScreenState extends State<HomeScreen> {
       drawer: _Menu(progress: p, audio: widget.audio, open: _push),
       body: SafeArea(
         child: _FitOrScroll(
-          minHeight: MediaQuery.textScalerOf(context).scale(560),
+          minHeight: MediaQuery.textScalerOf(context).scale(590),
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -232,6 +240,39 @@ class _HomeScreenState extends State<HomeScreen> {
                                   '${cardsDue == 0 ? '' : ', карток: $cardsDue'}',
                         style: theme.textTheme.bodySmall,
                       ),
+                    const SizedBox(height: 2),
+                    InkWell(
+                      onTap: () async {
+                        await chooseDailyGoal(context, p);
+                        if (mounted) setState(() {});
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Row(
+                          children: [
+                            Icon(
+                              today >= p.dailyMinutes
+                                  ? Icons.check_circle
+                                  : Icons.timer_outlined,
+                              size: 16,
+                              color: theme.colorScheme.primary,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                'Сьогодні $today з ${p.dailyMinutes} хв',
+                                style: theme.textTheme.bodySmall,
+                              ),
+                            ),
+                            Icon(
+                              Icons.edit_outlined,
+                              size: 16,
+                              color: theme.colorScheme.primary,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -436,7 +477,7 @@ class _PictureCard extends StatelessWidget {
     final scheme = theme.colorScheme;
     final emoji = Center(
       child: Text(
-        rewards[group.id]?.$1 ?? '⭐',
+        rewards[group.id]?.$1 ?? (group.level == 'mil' ? '🎖️' : '⭐'),
         style: const TextStyle(fontSize: 56),
       ),
     );
@@ -776,6 +817,11 @@ class _Menu extends StatelessWidget {
                   : 'Повторити: $cardsDue',
             ),
             onTap: () => go(CardsScreen(audio: audio, progress: progress)),
+          ),
+          ListTile(
+            leading: const Icon(Icons.military_tech_outlined),
+            title: const Text('Військовий курс'),
+            onTap: () => go(MilitaryScreen(audio: audio, progress: progress)),
           ),
           ListTile(
             leading: const Icon(Icons.graphic_eq),

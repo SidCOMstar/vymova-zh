@@ -15,6 +15,8 @@ import 'package:vymova_zh/src/letters.dart';
 import 'package:vymova_zh/src/letters_screen.dart';
 import 'package:vymova_zh/src/level_test.dart';
 import 'package:vymova_zh/src/menu_screens.dart';
+import 'package:vymova_zh/src/military.dart';
+import 'package:vymova_zh/src/military_screen.dart';
 import 'package:vymova_zh/src/phrases.dart';
 import 'package:vymova_zh/src/progress.dart';
 import 'package:vymova_zh/src/pron_score.dart';
@@ -22,7 +24,6 @@ import 'package:vymova_zh/src/select_screen.dart';
 import 'package:vymova_zh/src/strokes.dart';
 import 'package:vymova_zh/src/talk_screen.dart';
 import 'package:vymova_zh/src/voice_test_screen.dart';
-import 'package:vymova_zh/src/words.dart';
 import 'package:vymova_zh/src/writing_screen.dart';
 
 import 'fake_audio.dart';
@@ -74,17 +75,18 @@ void main() {
         await show(LetterScreen(index: i, audio: audio, progress: p));
       }
       await show(GrammarListScreen(audio: audio, progress: p));
-      for (final r in [...rules, ...articles]) {
+      await show(MilitaryScreen(audio: audio, progress: p));
+      for (final r in [...rules, ...articles, ...militaryRules]) {
         await show(RuleScreen(queue: [r], audio: audio, progress: p));
       }
-      for (final g in groups) {
+      for (final g in allGroups) {
         for (final w in g.words) {
           await show(
             LessonScreen(title: g.title, words: [w], audio: audio, progress: p),
           );
         }
       }
-      for (final t in allTalks) {
+      for (final t in [...allTalks, ...militaryTalks]) {
         await show(TalkScreen(talk: t, audio: audio, progress: p));
       }
       final book = StrokeBook(

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'audio.dart';
 import 'extra_words.dart';
 import 'hanzi_text.dart';
+import 'military.dart';
 import 'pinyin.dart';
 import 'progress.dart';
 import 'study_time.dart';
@@ -26,11 +27,17 @@ List<Word> cardOrder(WordGroup g) {
 }
 
 /// Додаткові слова, які сьогодні чекають на повторення: найдавніші спершу.
+/// Слова військового курсу повторюють в уроці, разом із реченням.
 List<Word> dueCards(Progress p) => [
   for (final g in extraGroups)
     for (final w in g.words)
-      if (p.isDue(w.id)) w,
+      if (p.isDue(w.id) && !_military.contains(w.id)) w,
 ]..sort((a, b) => p.dueDate(a.id)!.compareTo(p.dueDate(b.id)!));
+
+final _military = {
+  for (final g in militaryGroups)
+    for (final w in g.words) w.id,
+};
 
 /// Про що питає картка.
 enum CardKind {

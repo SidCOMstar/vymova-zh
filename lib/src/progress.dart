@@ -178,6 +178,13 @@ class Progress {
   Future<void> setSelectedGroups(Set<String> ids) =>
       _prefs.setStringList('selected_groups', ids.toList());
 
+  /// Скільки хвилин на день хоче займатися людина.
+  static const minGoal = 5, maxGoal = 240;
+  static bool validGoal(int n) => n >= minGoal && n <= maxGoal;
+  int get dailyMinutes => _prefs.getInt('daily_minutes') ?? 15;
+  Future<void> setDailyMinutes(int value) =>
+      _prefs.setInt('daily_minutes', value.clamp(minGoal, maxGoal));
+
   /// Скільки нових карток за раз.
   static const cardPortions = [10, 20, 50, 100];
   int get cardPortion {
@@ -329,6 +336,9 @@ class Progress {
     }
     if (_scoreKey.hasMatch(key)) {
       return value is int && value >= 0 && value <= 100 ? value : null;
+    }
+    if (key == 'daily_minutes') {
+      return value is int && validGoal(value) ? value : null;
     }
     if (key == 'card_portion') {
       return cardPortions.contains(value) ? value : null;
