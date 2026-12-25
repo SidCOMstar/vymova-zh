@@ -6,6 +6,11 @@ on:
     paths-ignore: ["docs/**", "**.md"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      aab:
+        description: 'Також зібрати .aab для Google Play (підписаний ключем завантаження)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -49,3 +54,33 @@ jobs:
             gh release create "$tag" "$n" --prerelease --target "$GITHUB_SHA" \
               --title "Vymova ZH $v (тест)" --notes "Тестова збірка $v для перевірки на телефоні."
           fi
+      - name: Build signed .aab for Google Play
+        if: github.event_name == 'workflow_dispatch' && inputs.aab
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEY_B64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+        run: |
+          # Той самий ключ завантаження, що й для Vymova (SidCOMstar/Vymova-app, tools/play-key).
+          if [ -z "$KEY_B64" ] || [ -z "$UPLOAD_KEYSTORE_PASSWORD" ]; then
+            echo "::error::Немає секретів UPLOAD_KEYSTORE_BASE64 / UPLOAD_KEYSTORE_PASSWORD"
+            exit 1
+          fi
+          # Ключ живе лише у тимчасовій папці раннера і видаляється наприкінці.
+          export UPLOAD_KEYSTORE_PATH="$RUNNER_TEMP/upload.p12"
+          trap 'rm -f "$UPLOAD_KEYSTORE_PATH"' EXIT
+          # Під час копіювання з Windows у секрет можуть потрапити пробіли чи \r.
+          if ! printf '%s' "$KEY_B64" | tr -d ' \r\n\t' | base64 -d > "$UPLOAD_KEYSTORE_PATH"; then
+            echo "::error::UPLOAD_KEYSTORE_BASE64 не схожий на текст ключа. Скопіюйте весь рядок ще раз."
+            exit 1
+          fi
+          export UPLOAD_KEYSTORE_PASSWORD="$(printf '%s' "$UPLOAD_KEYSTORE_PASSWORD" | tr -d ' \r\n\t')"
+          if ! keytool -list -storetype pkcs12 -keystore "$UPLOAD_KEYSTORE_PATH" -storepass "$UPLOAD_KEYSTORE_PASSWORD" >/dev/null; then
+            echo "::error::Ключ не відкривається цим паролем. Перевірте UPLOAD_KEYSTORE_PASSWORD."
+            exit 1
+          fi
+          rm -rf build/app/intermediates build/app/outputs/flutter-apk
+          v=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
+          flutter build appbundle --release
+          cp build/app/outputs/bundle/release/app-release.aab "vymova-zh-$v.aab"
+          gh release upload "test-$v" "vymova-zh-$v.aab" --clobber
