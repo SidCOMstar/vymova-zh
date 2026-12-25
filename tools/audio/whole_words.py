@@ -10,6 +10,9 @@ whole_words.json: слово → ["kokoro", номер із CARRIERS] або [з
 Варіант вибрано так: слово мають упізнати дві моделі розпізнавання, а
 висота голосу має відповідати тонам.
 
+З 0.27 більшість слів Kokoro замінив Qwen3-TTS: ["qwen", голос, спроба], файли
+дає qwen_words.py. Kokoro лишився там, де Qwen не пройшов перевірки.
+
   cmn-balm-congcong (CC BY 3.0), cmn-caen-tan (CC BY-SA 3.0 US): Shtooka,
       https://fsi-languages.yojik.eu/audiocollections/
   commons: Lingua Libre у Wikimedia Commons, автора вказано в README
@@ -59,13 +62,15 @@ def main():
     vocab = {j[1] for j in plan() if j[4] == 'word'}
     tts = Kokoro(a.kokoro)
     for name, zh, py, *_ in jobs:
-        source, which = chosen[zh]
+        source, *which = chosen[zh]
         if source == 'kokoro':
-            tail, tail_py, speed = CARRIERS[which]
+            tail, tail_py, speed = CARRIERS[which[0]]
             audio, rate = tts.say(tts.text(zh + tail, f'{py} {tail_py}', vocab), WOMAN, speed)
             save(name, before_pause(audio), rate)
+        elif source == 'qwen':
+            save(name, *load(Path(a.records) / source / f'{zh}_{which[0]}_{which[1]}.wav'))
         else:
-            save(name, *load(Path(a.records) / source / which))
+            save(name, *load(Path(a.records) / source / which[0]))
 
 
 if __name__ == '__main__':

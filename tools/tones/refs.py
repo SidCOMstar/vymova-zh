@@ -3,7 +3,8 @@
 
 Бере assets/audio/w_*.ogg і y_*.ogg, пише lib/src/tone_refs.dart. Запускати
 після make_audio.py. Слова, озвучені синтезом, пропускаємо (NO_REF): тони
-окремого слова Kokoro вимовляє неточно.
+окремого слова Kokoro вимовляє неточно. Слова Qwen беремо з двох складів: їхні
+тони перевірено, а в довших ні.
 """
 import json
 import sys
@@ -34,7 +35,8 @@ def lost_fall(curve, syllables):
 def main():
     audio = ROOT / 'assets/audio'
     whole = json.loads((ROOT / 'tools/audio/whole_words.json').read_text(encoding='utf8'))
-    synthetic = {n for n, zh, *_ in plan() if n.startswith('w_') and whole.get(zh, [''])[0] == 'kokoro'}
+    synthetic = {n for n, zh, *_ in plan() if n.startswith('w_') and
+                 (whole.get(zh, [''])[0] == 'kokoro' or (whole.get(zh, [''])[0] == 'qwen' and len(zh) > 2))}
     files = [(f, f.stem) for p in ('w_*.ogg', 'y_*.ogg') for f in sorted(audio.glob(p))
              if f.stem not in NO_REF | synthetic and not f.stem.startswith('w_x_')]
     with tempfile.TemporaryDirectory() as tmp:
