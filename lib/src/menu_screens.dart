@@ -171,7 +171,7 @@ const rewards = <String, (String, String)>{
   'pattern11': ('🎯', 'Говоритимеш живими схемами, як місцеві'),
 };
 
-const appVersion = '0.27.0';
+const appVersion = '0.28.0';
 
 List<Word> get allWords => [for (final g in groups) ...g.words];
 
@@ -1154,8 +1154,8 @@ void showAbout(BuildContext context) {
         'Shtooka і Канський університет (CC BY-SA 3.0 US), переклад '
         'додано. Окремі слова: Association Shtooka (CC BY 3.0) і Luilui6666, '
         'Lingua Libre (CC BY-SA 4.0). '
-        'Частина слів: синтез Qwen3-TTS (Apache-2.0). '
-        'Речення й кілька слів: синтез Kokoro (Apache-2.0). '
+        'Речення й частина слів: синтез Qwen3-TTS (Apache-2.0), '
+        'кілька десятків із них: Kokoro (Apache-2.0). '
         'Розпізнавання: sherpa-onnx, модель icefall (Apache-2.0). '
         'Живі діалоги: Chinese Dialogues Podcast, Wen-Hua Teng, COERLL, '
         'University of Texas at Austin (CC BY), поділено на репліки, додано '

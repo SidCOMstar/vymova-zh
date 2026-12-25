@@ -61,7 +61,8 @@ flutter build apk --release --target-platform android-arm64
   читає Luilui6666 ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)). Обрізано тишу, вирівняно гучність.
 - Ще 530 слів, для яких вільного запису не знайшлося: синтез [Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice)
   (Apache-2.0), голоси Vivian і Serena, `tools/audio/qwen_words.py`. 28 слів лишилися з Kokoro, `tools/audio/whole_words.py`.
-- Речення: синтез [Kokoro v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) (Apache-2.0).
+- Речення: синтез Qwen3-TTS, голоси Vivian і Uncle_Fu, сповільнено, `tools/audio/qwen_sentences.py`.
+  34 речень читає [Kokoro v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) (Apache-2.0).
 - Живі діалоги: [Chinese Dialogues Podcast](https://coerll.utexas.edu/coerll/projects/chinese),
   Wen-Hua Teng, COERLL, University of Texas at Austin (CC BY). Поділено на репліки, додано піньїнь і
   український переклад; нарізка `tools/audio/cut_dialogues.py`.
