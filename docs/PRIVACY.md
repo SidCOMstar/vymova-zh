@@ -49,6 +49,8 @@ Effective 24 December 2026.
 - **Voice range.** After the voice test the app keeps numbers on the phone: how
   the pitch of your voice moved in recent words. They contain no sound and are
   used to judge tones more accurately.
+- **Microphone check.** Two numbers are stored: how loud the room and your voice are.
+  They let the recording stop by itself when you finish speaking.
 - **Internet.** The app has no permission to access the internet. There are no
   ads, analytics or accounts.
 - **Backup.** If Google backup is turned on, Android may save progress, settings
