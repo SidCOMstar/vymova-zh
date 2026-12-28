@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'themes.dart';
 
 import 'audio.dart';
+import 'guide.dart';
 import 'grammar.dart';
 import 'grammar_screen.dart';
 import 'hanzi_text.dart';
@@ -66,6 +67,13 @@ class _LessonScreenState extends State<LessonScreen>
   late final _take = VoiceTake(widget.audio);
   final _taps = TapGuard();
 
+  // Що підсвічує знайомство з першим тренуванням.
+  final _cardKey = GlobalKey();
+  final _listenKey = GlobalKey();
+  final _speakKey = GlobalKey();
+  final _acceptKey = GlobalKey();
+  final _skipKey = GlobalKey();
+
   /// Підказка розпізнавача для останнього запису.
   PronResult? _result;
   bool _checking = false;
@@ -81,8 +89,44 @@ class _LessonScreenState extends State<LessonScreen>
   void initState() {
     super.initState();
     widget.audio.hidden.addListener(_onHidden);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _start());
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _guide();
+      if (mounted) await _start();
+    });
   }
+
+  /// Перше тренування: спершу пояснюємо кнопки.
+  Future<void> _guide() =>
+      runGuide(context, widget.progress, GuideSection.lesson, [
+        GuideStep(
+          _cardKey,
+          'Слово',
+          'Як пишеться, як читається і що означає. Після запису тут '
+              'з\'явиться, що почув телефон і чи правильні тони.',
+        ),
+        GuideStep(
+          _listenKey,
+          'Еталон',
+          'Зразок вимови. Він звучить сам, а тут можна послухати ще раз.',
+        ),
+        GuideStep(
+          _speakKey,
+          'Говорити',
+          'Після еталона мікрофон вмикається сам. Скажи слово і '
+              'помовч: запис зупиниться, і ти почуєш себе та еталон.',
+        ),
+        GuideStep(
+          _acceptKey,
+          'Правильно',
+          'Звучить схоже? Торкнись. Після $requiredRepeats повторів '
+              'буде речення з цим словом.',
+        ),
+        GuideStep(
+          _skipKey,
+          'Не можу говорити',
+          'Пропускає слово. Воно не зарахується і повернеться пізніше.',
+        ),
+      ]);
 
   /// Застосунок згорнули: вправу зупиняємо, після повернення
   /// користувач сам натисне кнопку.
@@ -381,6 +425,7 @@ class _LessonScreenState extends State<LessonScreen>
         title: Text('${widget.title} ${_index + 1}/${_words.length}'),
         actions: [
           IconButton(
+            key: _skipKey,
             tooltip: 'Не можу зараз говорити',
             onPressed: _cantSpeakNow,
             icon: const Icon(Icons.skip_next),
@@ -401,6 +446,7 @@ class _LessonScreenState extends State<LessonScreen>
               const SizedBox(height: 16),
               // Картка слова (стопка карток, як на ескізі)
               Expanded(
+                key: _cardKey,
                 child: Stack(
                   children: [
                     Positioned.fill(
@@ -517,6 +563,7 @@ class _LessonScreenState extends State<LessonScreen>
                 children: [
                   Flexible(
                     child: RoundButton(
+                      key: _listenKey,
                       icon: Icons.volume_up,
                       label: 'Еталон',
                       onPressed: canListen ? _reference : null,
@@ -524,6 +571,7 @@ class _LessonScreenState extends State<LessonScreen>
                   ),
                   Flexible(
                     child: RoundButton(
+                      key: _speakKey,
                       icon: _phase == _Phase.idle ? Icons.mic : Icons.replay,
                       label: _phase == _Phase.idle ? 'Говорити' : 'Ще раз',
                       onPressed: switch (_phase) {
@@ -535,6 +583,7 @@ class _LessonScreenState extends State<LessonScreen>
                   ),
                   Flexible(
                     child: RoundButton(
+                      key: _acceptKey,
                       icon: Icons.check,
                       label: 'Правильно',
                       big: true,

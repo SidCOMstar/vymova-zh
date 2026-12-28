@@ -10,7 +10,10 @@ void main() {
   testWidgets('home fits at any height', (t) async {
     addTearDown(t.view.reset);
     addTearDown(t.platformDispatcher.clearAllTestValues);
-    SharedPreferences.setMockInitialValues({'voice_asked': true});
+    SharedPreferences.setMockInitialValues({
+      'voice_asked': true,
+      'guide_done': ['asked', 'home', 'menu', 'lesson', 'settings'],
+    });
     final p = await Progress.load();
     t.view.devicePixelRatio = 1;
     for (final scale in const [1.0, 1.3]) {

@@ -27,7 +27,10 @@ void main() {
   testWidgets('look is chosen in settings, saved and backed up', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({'voice_asked': true});
+    SharedPreferences.setMockInitialValues({
+      'voice_asked': true,
+      'guide_done': ['asked', 'home', 'menu', 'lesson', 'settings'],
+    });
     final p = await Progress.load();
     expect(activeLook(p), ThemeMode.system);
     await tester.pumpWidget(

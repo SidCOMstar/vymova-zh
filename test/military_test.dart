@@ -15,7 +15,11 @@ import 'package:vymova_zh/src/select_screen.dart';
 import 'fake_audio.dart';
 
 Future<Progress> _progress([Map<String, Object> values = const {}]) {
-  SharedPreferences.setMockInitialValues({'voice_asked': true, ...values});
+  SharedPreferences.setMockInitialValues({
+    'voice_asked': true,
+    'guide_done': ['asked', 'home', 'menu', 'lesson', 'settings'],
+    ...values,
+  });
   return Progress.load();
 }
 

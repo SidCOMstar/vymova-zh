@@ -138,7 +138,9 @@ void main() {
   });
 
   testWidgets('settings: save, then restore after confirming', (tester) async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({
+      'guide_done': ['asked', 'home', 'menu', 'lesson', 'settings'],
+    });
     final p = await Progress.load();
     await p.markLearned('cat');
     await tester.pumpWidget(

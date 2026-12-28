@@ -19,7 +19,10 @@ Future<FakeAudio> _open(
   Widget Function(FakeAudio, Progress) screen,
 ) async {
   // Без розпізнавача: у тестах нема бібліотеки sherpa-onnx.
-  SharedPreferences.setMockInitialValues({'check_pronunciation': false});
+  SharedPreferences.setMockInitialValues({
+    'check_pronunciation': false,
+    'guide_done': ['asked', 'home', 'menu', 'lesson', 'settings'],
+  });
   final progress = await Progress.load();
   final audio = FakeAudio();
   await tester.pumpWidget(

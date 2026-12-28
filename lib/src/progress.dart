@@ -465,4 +465,22 @@ class Progress {
     await _prefs.setInt('mic_noise', mic.noise);
     await _prefs.setInt('mic_voice', mic.voice);
   }
+
+  // ---------- Підказки ----------
+
+  /// Розділи знайомства із застосунком (guide.dart), які вже показано.
+  /// У файл прогресу не потрапляють.
+  Set<String> get guideDone =>
+      (_prefs.getStringList('guide_done') ?? const []).toSet();
+  Future<void> markGuideDone(Iterable<String> ids) =>
+      _prefs.setStringList('guide_done', {...guideDone, ...ids}.toList());
+
+  /// Показати всі підказки знову. Запитання про них не повторюємо.
+  Future<void> resetGuide() => _prefs.setStringList('guide_done', ['asked']);
+
+  /// Чи людина вже щось учила (не перший запуск).
+  bool get hasStudied =>
+      lettersDone.isNotEmpty ||
+      activeDays.isNotEmpty ||
+      _prefs.getKeys().any((k) => k.startsWith('step_'));
 }

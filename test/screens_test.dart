@@ -32,6 +32,7 @@ Future<Progress> _progress() async {
   SharedPreferences.setMockInitialValues({
     'check_pronunciation': false,
     'voice_asked': true,
+    'guide_done': ['asked', 'home', 'menu', 'lesson', 'settings'],
   });
   return Progress.load();
 }
@@ -67,7 +68,7 @@ void main() {
       await show(StatsScreen(progress: p));
       await show(SettingsScreen(progress: p, audio: AudioService()));
       await show(VoiceTestScreen(audio: audio, progress: p));
-      await show(const RulesScreen());
+      await show(RulesScreen(progress: p));
       await show(DictionaryScreen(progress: p, audio: audio));
       expect(find.textContaining('nǐhǎo'), findsWidgets);
       await show(LettersScreen(audio: audio, progress: p));
