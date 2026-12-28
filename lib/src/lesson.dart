@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'themes.dart';
+
 import 'audio.dart';
 import 'grammar.dart';
 import 'grammar_screen.dart';
@@ -649,12 +651,8 @@ class HeardLine extends StatelessWidget {
       );
     }
     final (icon, color, label) = switch (r.verdict) {
-      PronVerdict.good => (
-        Icons.check_circle,
-        Colors.green.shade700,
-        'Зрозуміло',
-      ),
-      PronVerdict.close => (Icons.help, Colors.orange.shade800, 'Майже'),
+      PronVerdict.good => (Icons.check_circle, goodColor(context), 'Зрозуміло'),
+      PronVerdict.close => (Icons.help, almostColor(context), 'Майже'),
       PronVerdict.bad => (Icons.cancel, theme.colorScheme.error, 'Не схоже'),
     };
     final toneOnly = _toneOnly(r);
@@ -675,7 +673,7 @@ class HeardLine extends StatelessWidget {
           children: [
             Icon(
               toneOnly && r.toneWrong ? Icons.help : icon,
-              color: toneOnly && r.toneWrong ? Colors.orange.shade800 : color,
+              color: toneOnly && r.toneWrong ? almostColor(context) : color,
               size: 22,
             ),
             const SizedBox(width: 8),
@@ -685,9 +683,7 @@ class HeardLine extends StatelessWidget {
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodyLarge?.copyWith(
-                  color: toneOnly && r.toneWrong
-                      ? Colors.orange.shade800
-                      : color,
+                  color: toneOnly && r.toneWrong ? almostColor(context) : color,
                 ),
               ),
             ),
@@ -698,7 +694,7 @@ class HeardLine extends StatelessWidget {
             tones,
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: r.toneWrong ? Colors.orange.shade800 : null,
+              color: r.toneWrong ? almostColor(context) : null,
             ),
           ),
         if (r.contour != null && (showTones || toneOnly)) ...[

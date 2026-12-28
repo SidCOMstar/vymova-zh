@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'themes.dart';
+
 import 'audio.dart';
 import 'edition.dart';
 import 'hanzi_text.dart';
@@ -164,7 +166,7 @@ class _TalkListScreenState extends State<TalkListScreen> {
                 '${t.lines.length}',
               ),
               trailing: done.contains(t.id)
-                  ? Icon(Icons.check_circle, color: Colors.green.shade700)
+                  ? Icon(Icons.check_circle, color: goodColor(context))
                   : const Icon(Icons.chevron_right),
               onTap: () => _openNative(t),
             ),
@@ -231,7 +233,7 @@ class _TalkTile extends StatelessWidget {
       ),
       isThreeLine: true,
       trailing: done
-          ? Icon(Icons.check_circle, color: Colors.green.shade700)
+          ? Icon(Icons.check_circle, color: goodColor(context))
           : const Icon(Icons.chevron_right),
       onTap: onTap,
     );

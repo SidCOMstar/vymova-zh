@@ -3,6 +3,8 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'themes.dart';
+
 import 'audio.dart';
 import 'hanzi_text.dart';
 import 'lesson.dart' show HeardLine, RoundButton;
@@ -169,7 +171,7 @@ class _LevelTestListScreenState extends State<LevelTestListScreen> {
                   leading: Icon(
                     passed ? Icons.verified : Icons.record_voice_over,
                     color: passed
-                        ? Colors.green.shade700
+                        ? goodColor(context)
                         : theme.colorScheme.primary,
                   ),
                   title: Text(l.title),
@@ -551,9 +553,9 @@ class _LevelTestScreenState extends State<LevelTestScreen>
     final passed = total >= passScore;
     final best = widget.progress.levelTestBest(widget.level.id) ?? total;
     Color colorOf(int s) => s >= 85
-        ? Colors.green.shade700
+        ? goodColor(context)
         : s >= 60
-        ? Colors.orange.shade800
+        ? almostColor(context)
         : theme.colorScheme.error;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

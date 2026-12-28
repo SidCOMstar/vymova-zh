@@ -229,6 +229,33 @@ class LoadedAudio {
   final String info;
 }
 
+/// Підсилення тихого запису. Гучність голосу беремо за шостим із найгучніших
+/// вікон по 20 мс: клац чи стук займає одне-два вікна і не заважає, а
+/// довга тиша перед словом нічого не змінює.
+double recordingGain(Float32List s, int rate) {
+  final size = max(1, rate ~/ 50);
+  final peaks = <double>[];
+  for (var i = 0; i + size <= s.length; i += size) {
+    var p = 0.0;
+    for (var j = i; j < i + size; j++) {
+      p = max(p, s[j].abs());
+    }
+    peaks.add(p);
+  }
+  if (peaks.isEmpty) return 1;
+  peaks.sort();
+  final level = peaks[max(0, peaks.length - 6)];
+  return (0.5 / max(level, 1e-4)).clamp(1.0, 30.0);
+}
+
+/// Підсилений клац не вилітає за межі: усе вище 0,8 плавно стискається.
+double softLimit(double v) {
+  final a = v.abs();
+  if (a <= 0.8) return v;
+  final t = exp(-2 * (a - 0.8) / 0.2);
+  return v.sign * (0.8 + 0.2 * (1 - t) / (1 + t));
+}
+
 /// Читає wav і підсилює тихий запис до однакової гучності. null, якщо
 /// запис порожній. Частоту беремо з файлу: деякі телефони (Samsung)
 /// можуть записати не 16 кГц, а розпізнавач сам перетворить частоту.
@@ -242,12 +269,12 @@ LoadedAudio? loadSamples(String wavPath) {
     final a = v.abs();
     if (a > peak) peak = a;
   }
-  final gain = peak > 0.01 && peak < 0.5 ? 0.5 / peak : 1.0;
+  final gain = recordingGain(s, rate);
   // Тиша на краях (0,25 с і 1 с): без неї модель ковтає короткі слова.
   final pre = rate ~/ 4;
   final out = Float32List(s.length + pre * 5);
   for (var i = 0; i < s.length; i++) {
-    out[pre + i] = s[i] * gain;
+    out[pre + i] = softLimit(s[i] * gain);
   }
   final info =
       '$rate Гц, ${(s.length / rate).toStringAsFixed(1)} с, '

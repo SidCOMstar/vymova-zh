@@ -12,6 +12,7 @@ import 'letters.dart';
 import 'goal.dart';
 import 'military.dart';
 import 'pinyin.dart';
+import 'mic_test_screen.dart';
 import 'progress.dart';
 import 'phrases.dart' show allTalks;
 import 'search.dart';
@@ -171,7 +172,7 @@ const rewards = <String, (String, String)>{
   'pattern11': ('🎯', 'Говоритимеш живими схемами, як місцеві'),
 };
 
-const appVersion = '0.28.0';
+const appVersion = '0.29.0';
 
 List<Word> get allWords => [for (final g in groups) ...g.words];
 
@@ -533,6 +534,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (ok != true) return;
       await widget.progress.importData(backup.data);
       themeNotifier.value = activeTheme(widget.progress);
+      lookNotifier.value = activeLook(widget.progress);
       if (mounted) setState(() {});
       _say('Прогрес відновлено.');
     } on BackupException catch (e) {
@@ -572,6 +574,51 @@ class _SettingsScreenState extends State<SettingsScreen> {
               );
               if (mounted) setState(() {});
             },
+          ),
+          ListTile(
+            leading: const Icon(Icons.mic_none),
+            title: const Text('Перевірка мікрофона'),
+            subtitle: Text(
+              p.mic == null
+                  ? 'Десять секунд, щоб запис сам зупинявся і в шумі.'
+                  : 'Пройдено. Повтори, якщо змінився телефон чи кімната.',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () async {
+              await Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      MicTestScreen(audio: widget.audio, progress: p),
+                ),
+              );
+              if (mounted) setState(() {});
+            },
+          ),
+          const Divider(),
+          const ListTile(
+            leading: Icon(Icons.dark_mode_outlined),
+            title: Text('Вигляд'),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: SegmentedButton<ThemeMode>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(value: ThemeMode.light, label: Text('Світлий')),
+                ButtonSegment(value: ThemeMode.dark, label: Text('Темний')),
+                ButtonSegment(
+                  value: ThemeMode.system,
+                  label: Text('Як у телефоні'),
+                ),
+              ],
+              selected: {activeLook(p)},
+              onSelectionChanged: (v) async {
+                await p.setLook(v.first.name);
+                lookNotifier.value = v.first;
+                setState(() {});
+              },
+            ),
           ),
           const Divider(),
           ListTile(
@@ -705,7 +752,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             leading: Icon(Icons.lock_outline),
             title: Text('Приватність'),
             subtitle: Text(
-              'Записи голосу лишаються лише на телефоні і стираються після кожного слова. Зберігається тільки висота голосу, числами.',
+              'Записи голосу лишаються лише на телефоні і стираються після кожного слова. Зберігаються тільки висота й гучність голосу, числами.',
             ),
           ),
         ],

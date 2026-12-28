@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:record/record.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vymova_zh/src/progress.dart';
 import 'package:vymova_zh/src/pronunciation.dart';
@@ -17,6 +20,26 @@ ToneContour _contour(double mean, [double slope = 0]) => ToneContour(
   .5,
   mean,
 );
+
+/// Перший запис — тиша в кімнаті, решта — голос.
+class _LoudAudio extends FakeAudio {
+  int _take = 0;
+
+  @override
+  Stream<Amplitude> amplitude() {
+    final v = _take++ == 0 ? -55.0 : -15.0;
+    late final StreamController<Amplitude> c;
+    Timer? t;
+    c = StreamController<Amplitude>(
+      onListen: () => t = Timer.periodic(
+        const Duration(milliseconds: 20),
+        (_) => c.add(Amplitude(current: v, max: v)),
+      ),
+      onCancel: () async => t?.cancel(),
+    );
+    return c.stream;
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -78,7 +101,7 @@ void main() {
     );
     SharedPreferences.setMockInitialValues({});
     final p = await Progress.load();
-    final audio = FakeAudio();
+    final audio = _LoudAudio();
     const means = [0.0, 0.0, 5.0, -5.0, 1.0, 1.0];
     var n = 0;
     await tester.pumpWidget(
@@ -92,7 +115,12 @@ void main() {
     );
     expect(find.text('Познайомимося з твоїм голосом'), findsOneWidget);
     await tester.tap(find.text('Почати'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Помовч дві секунди'), findsOneWidget);
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(audio.files, isEmpty, reason: 'тишу стерто');
     for (var i = 0; i < voiceTasks.length; i++) {
       // TapGuard міряє справжній час.
       await tester.runAsync(
@@ -110,6 +138,8 @@ void main() {
     }
     expect(find.text("Голос запам'ятовано"), findsOneWidget);
     expect(p.voiceAsked, isTrue);
+    expect((p.mic!.noise, p.mic!.voice), (-55, -15));
+    expect(audio.mic!.usable, isTrue);
     expect(p.voiceWords.length, 6);
     expect(p.voice!.high, greaterThan(p.voice!.low));
     await tester.pumpWidget(const SizedBox());

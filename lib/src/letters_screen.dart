@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'themes.dart';
+
 import 'audio.dart';
 import 'hanzi_text.dart' show toneColor;
 import 'lesson.dart' show HeardLine;
@@ -75,7 +77,7 @@ class _LettersScreenState extends State<LettersScreen> {
                             ? Icons.check_circle
                             : Icons.circle_outlined,
                         color: done.contains(letters[i].char)
-                            ? Colors.green.shade700
+                            ? goodColor(context)
                             : null,
                       ),
                       title: Text(letters[i].name),

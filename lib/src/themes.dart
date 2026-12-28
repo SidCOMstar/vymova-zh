@@ -126,10 +126,40 @@ class BrandColors extends ThemeExtension<BrandColors> {
         );
 }
 
-ThemeData buildTheme(LevelTheme t) => ThemeData(
-  colorSchemeSeed: t.seed,
-  extensions: [BrandColors(light: t.light, icon: t.icon)],
+ThemeData buildTheme(LevelTheme t, [Brightness brightness = Brightness.light]) {
+  final scheme = ColorScheme.fromSeed(
+    seedColor: t.seed,
+    brightness: brightness,
+  );
+  // На темному тлі світла панель різала б очі: беремо приглушений колір рівня.
+  final light = brightness == Brightness.dark
+      ? Color.alphaBlend(t.seed.withValues(alpha: 0.45), scheme.surface)
+      : t.light;
+  return ThemeData(
+    colorScheme: scheme,
+    extensions: [BrandColors(light: light, icon: t.icon)],
+  );
+}
+
+/// Світлий, темний чи як у телефоні.
+final lookNotifier = ValueNotifier<ThemeMode>(ThemeMode.system);
+
+/// Вигляд, обраний у Налаштуваннях.
+ThemeMode activeLook(Progress p) => ThemeMode.values.firstWhere(
+  (m) => m.name == p.look,
+  orElse: () => ThemeMode.system,
 );
+
+bool _dark(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark;
+
+/// Колір «правильно», читабельний на світлому й темному тлі.
+Color goodColor(BuildContext context) =>
+    _dark(context) ? Colors.green.shade300 : Colors.green.shade800;
+
+/// Колір «майже».
+Color almostColor(BuildContext context) =>
+    _dark(context) ? Colors.orange.shade300 : Colors.orange.shade900;
 
 /// Тема для рівня розблокована: рівень досягнуто (поточний рівень
 /// не нижчий) або тест вимови цього рівня чи попереднього здано.

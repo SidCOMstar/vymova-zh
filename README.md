@@ -18,6 +18,8 @@
 | Озвучка | `tools/audio/make_audio.py` |
 | Військовий курс | `lib/src/military.dart`, `military_screen.dart` |
 | Писання ієрогліфів: дані й перевірка рисок, полотно, екрани | `lib/src/strokes.dart`, `writing_pad.dart`, `writing_screen.dart`; дані готує `tools/gen_strokes.py` |
+| Гучність кімнати й голосу: коли зупинити запис | `lib/src/mic_levels.dart`, `mic_test_screen.dart` |
+| Силуети визначних місць на головному екрані | `lib/src/landmark.dart`; малює `tools/landmarks/draw.py` |
 | Діапазон голосу людини | `lib/src/voice_profile.dart`, `voice_test_screen.dart` |
 | Навчання перевірки тонів | `tools/tones/train.py`, `refs.py` |
 

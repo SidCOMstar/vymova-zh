@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
 import 'edition.dart';
+import 'mic_levels.dart';
 import 'pronunciation.dart';
 
 /// Еталон (вбудований запис, а якщо його нема, синтез мовлення
@@ -16,6 +17,9 @@ import 'pronunciation.dart';
 /// Записи живуть лише в тимчасовій папці: файл стирається при переході
 /// до наступного слова, а вся папка очищується при старті й закритті.
 class AudioService {
+  /// Гучність кімнати й голосу з перевірки мікрофона; null = не перевіряли.
+  MicLevels? mic;
+
   final _tts = FlutterTts();
   final _recorder = AudioRecorder();
   final _player = AudioPlayer();

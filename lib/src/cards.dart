@@ -3,6 +3,8 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'themes.dart';
+
 import 'audio.dart';
 import 'extra_words.dart';
 import 'hanzi_text.dart';
@@ -484,7 +486,7 @@ class CardPracticeScreenState extends State<CardPracticeScreen>
               ? '${w.zh}  ${joinedPinyin(w.pinyin)} · ${w.uk}'
               : w.zh
         : w.uk;
-    final green = Colors.green.shade700;
+    final green = goodColor(context);
     return OutlinedButton(
       onPressed: picked == null ? () => _pick(w) : null,
       style: OutlinedButton.styleFrom(

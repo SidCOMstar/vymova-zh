@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'themes.dart';
+
 import 'audio.dart';
 import 'hanzi_text.dart';
 import 'menu_screens.dart' show planGroups;
@@ -558,7 +560,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen>
                   color: _wrong
                       ? theme.colorScheme.error
                       : _finished && step != WritingStep.watch
-                      ? Colors.green.shade700
+                      ? goodColor(context)
                       : null,
                 ),
               ),

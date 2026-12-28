@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'themes.dart';
+
 import 'articles.dart';
 import 'audio.dart';
 import 'grammar.dart';
@@ -63,7 +65,7 @@ class _GrammarListScreenState extends State<GrammarListScreen> {
         '${best == null ? '' : '\nВправи: $best%'}',
       ),
       trailing: best != null && best >= 70
-          ? Icon(Icons.check_circle, color: Colors.green.shade700)
+          ? Icon(Icons.check_circle, color: goodColor(context))
           : const Icon(Icons.chevron_right),
       onTap: () => _open(r),
     );
@@ -551,7 +553,7 @@ class _RuleScreenState extends State<RuleScreen> with StudyTime<RuleScreen> {
           children: [
             Icon(
               _ok! ? Icons.check_circle : Icons.info,
-              color: _ok! ? Colors.green.shade700 : Colors.orange.shade800,
+              color: _ok! ? goodColor(context) : almostColor(context),
             ),
             const SizedBox(width: 8),
             Expanded(

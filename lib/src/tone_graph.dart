@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'themes.dart';
+
 /// Лінія висоти голосу: сіра — еталон, кольорова — твій запис.
 class ToneGraph extends StatelessWidget {
   const ToneGraph({
@@ -21,7 +23,7 @@ class ToneGraph extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final color = wrong ? Colors.orange.shade800 : Colors.green.shade700;
+    final color = wrong ? almostColor(context) : goodColor(context);
     Widget key(Color c, String text) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [

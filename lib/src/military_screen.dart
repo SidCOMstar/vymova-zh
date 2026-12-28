@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'themes.dart';
+
 import 'audio.dart';
 import 'grammar.dart';
 import 'grammar_screen.dart';
@@ -54,7 +56,7 @@ class _MilitaryScreenState extends State<MilitaryScreen> {
   }
 
   Widget _done(bool done) => done
-      ? Icon(Icons.check_circle, color: Colors.green.shade700)
+      ? Icon(Icons.check_circle, color: goodColor(context))
       : const Icon(Icons.chevron_right);
 
   Widget _group(WordGroup g) {

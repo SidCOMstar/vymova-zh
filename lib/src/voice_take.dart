@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'audio.dart';
+import 'mic_levels.dart';
 
 /// Один запис голосу для всіх розділів: почати, дочекатися тиші після
 /// мовлення (або кнопки, або кінця часу) і віддати файл.
@@ -14,25 +15,24 @@ class VoiceTake {
 
   final AudioService _audio;
 
-  /// Гучність, з якої вважаємо, що людина говорить (dBFS).
-  static const speechLevel = -35;
-
   int _token = 0;
   Completer<void>? _stop;
   Future<String?>? _running;
 
   /// Пише голос. [silentTicks]: скільки десятих секунди тиші після мовлення
   /// закінчують запис. [onStarted]: мікрофон увімкнено, можна казати «Говори!».
+  /// [onLevel]: гучність кожні 100 мс (для перевірки мікрофона).
   /// Повертає шлях до файлу або null, якщо запис скасовано чи не вдався.
   Future<String?> record({
     required Duration max,
     required int silentTicks,
     required VoidCallback onStarted,
+    ValueChanged<double>? onLevel,
   }) async {
     while (_running != null) {
       await cancel();
     }
-    final run = _run(++_token, max, silentTicks, onStarted);
+    final run = _run(++_token, max, silentTicks, onStarted, onLevel);
     _running = run;
     try {
       return await run;
@@ -59,6 +59,7 @@ class VoiceTake {
     Duration max,
     int silentTicks,
     VoidCallback onStarted,
+    ValueChanged<double>? onLevel,
   ) async {
     final stop = _stop = Completer<void>();
     StreamSubscription<dynamic>? amplitude;
@@ -79,15 +80,11 @@ class VoiceTake {
         return null;
       }
       onStarted();
-      var heardSpeech = false;
-      var silent = 0;
+      final gate = SpeechGate(silentTicks: silentTicks, mic: _audio.mic);
       amplitude = _audio.amplitude().listen((a) {
-        if (a.current > speechLevel) {
-          heardSpeech = true;
-          silent = 0;
-        } else if (heardSpeech && ++silent >= silentTicks) {
-          finish();
-        }
+        if (stale()) return;
+        onLevel?.call(a.current);
+        if (gate.add(a.current)) finish();
       });
       limit = Timer(max, finish);
       await stop.future;

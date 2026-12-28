@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'backup.dart';
+import 'mic_levels.dart';
 import 'tone.dart';
 import 'voice_profile.dart';
 
@@ -321,7 +322,7 @@ class Progress {
     'tone_colours',
     'voice_asked',
   };
-  static const _textKeys = {'start_level', 'theme'};
+  static const _textKeys = {'start_level', 'theme', 'look'};
   static final _curve = RegExp(r'^-?\d{1,3}( -?\d{1,3}){23}$');
   static const _dayMapKeys = {'study_secs', 'study_words'};
 
@@ -443,4 +444,25 @@ class Progress {
   String? get chosenTheme => _prefs.getString('theme');
   Future<void> setChosenTheme(String? id) =>
       id == null ? _prefs.remove('theme') : _prefs.setString('theme', id);
+
+  /// Вигляд: 'system' (як у телефоні), 'light' або 'dark'.
+  String get look => _prefs.getString('look') ?? 'system';
+  Future<void> setLook(String value) => _prefs.setString('look', value);
+
+  // ---------- Мікрофон ----------
+
+  /// Перевірка мікрофона. Стосується цього телефона, тому у файл прогресу
+  /// не потрапляє.
+  MicLevels? get mic {
+    final noise = _prefs.getInt('mic_noise');
+    final voice = _prefs.getInt('mic_voice');
+    return noise == null || voice == null
+        ? null
+        : MicLevels(noise: noise, voice: voice);
+  }
+
+  Future<void> setMic(MicLevels mic) async {
+    await _prefs.setInt('mic_noise', mic.noise);
+    await _prefs.setInt('mic_voice', mic.voice);
+  }
 }
