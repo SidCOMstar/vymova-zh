@@ -173,7 +173,7 @@ const rewards = <String, (String, String)>{
   'pattern11': ('🎯', 'Говоритимеш живими схемами, як місцеві'),
 };
 
-const appVersion = '0.30.0';
+const appVersion = '0.30.1';
 
 List<Word> get allWords => [for (final g in groups) ...g.words];
 
