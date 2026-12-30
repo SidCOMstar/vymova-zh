@@ -101,8 +101,11 @@ class RuleScreen extends StatefulWidget {
     required this.audio,
     required this.progress,
     this.dialogue,
+    this.onDone,
   });
 
+  /// Правило є кроком заняття: після вправ кажемо, що далі.
+  final VoidCallback? onDone;
   final List<Rule> queue;
   final AudioService audio;
   final Progress progress;
@@ -176,6 +179,11 @@ class _RuleScreenState extends State<RuleScreen> with StudyTime<RuleScreen> {
   }
 
   Future<void> _finish() async {
+    final onDone = widget.onDone;
+    if (onDone != null) {
+      onDone();
+      return;
+    }
     final rest = widget.queue.skip(1).toList();
     final Widget? next = rest.isNotEmpty
         ? RuleScreen(

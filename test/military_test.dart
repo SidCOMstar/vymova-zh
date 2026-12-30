@@ -17,7 +17,7 @@ import 'fake_audio.dart';
 Future<Progress> _progress([Map<String, Object> values = const {}]) {
   SharedPreferences.setMockInitialValues({
     'voice_asked': true,
-    'guide_done': ['asked', 'home', 'menu', 'lesson', 'settings'],
+    'guide_done': ['asked', 'today', 'menu', 'lesson', 'settings'],
     ...values,
   });
   return Progress.load();
@@ -64,7 +64,7 @@ void main() {
     expect(q.isDue(w.id), isTrue);
     expect(dueCards(q), isEmpty);
     await _show(t, HomeScreen(audio: FakeAudio(), progress: q));
-    expect(find.text('На повторення чекає слів: 1'), findsOneWidget);
+    expect(find.text('1 слово, ієрогліфи без піньїню'), findsOneWidget);
     await _close(t);
   });
 
@@ -78,7 +78,7 @@ void main() {
     expect(p.selectedGroups, {'mil_radio'});
     await _show(t, const SizedBox());
     await _show(t, HomeScreen(audio: FakeAudio(), progress: p));
-    expect(find.text('Радіообмін'), findsWidgets);
+    expect(find.text('Нові слова: радіообмін'), findsOneWidget);
     await _close(t);
   });
 

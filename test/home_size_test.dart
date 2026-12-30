@@ -12,7 +12,7 @@ void main() {
     addTearDown(t.platformDispatcher.clearAllTestValues);
     SharedPreferences.setMockInitialValues({
       'voice_asked': true,
-      'guide_done': ['asked', 'home', 'menu', 'lesson', 'settings'],
+      'guide_done': ['asked', 'today', 'menu', 'lesson', 'settings'],
     });
     final p = await Progress.load();
     t.view.devicePixelRatio = 1;

@@ -66,10 +66,12 @@ class Progress {
 
   DateTime? dueDate(String wordId) => _date('due_$wordId');
 
-  /// Слово сьогодні чекає на повторення.
-  bool isDue(String wordId) {
+  /// Слово сьогодні (або на час [on]) чекає на повторення.
+  bool isDue(String wordId, [DateTime? on]) {
     final due = dueDate(wordId);
-    return due != null && isStarted(wordId) && !due.isAfter(DateTime.now());
+    return due != null &&
+        !due.isAfter(on ?? DateTime.now()) &&
+        isStarted(wordId);
   }
 
   /// Сьогодні слово вже пройдене, наступний раз пізніше.
@@ -89,6 +91,12 @@ class Progress {
     if (isDoneForNow(wordId)) return;
     await _setStep(wordId, max(0, _step(wordId) - 1), 1);
     await _addToDay('study_words', 1);
+  }
+
+  /// Слово з правила (числа 11–99): окремо не вчимо, але з завтрашнього дня
+  /// повторюємо, як слово першого дня.
+  Future<void> introduce(String wordId) async {
+    if (!isStarted(wordId)) await _setStep(wordId, 0, 1);
   }
 
   /// Наступний крок повторення.
@@ -179,6 +187,49 @@ class Progress {
       (_prefs.getStringList('selected_groups') ?? const []).toSet();
   Future<void> setSelectedGroups(Set<String> ids) =>
       _prefs.setStringList('selected_groups', ids.toList());
+
+  // ---------- Заняття на сьогодні (daily.dart) ----------
+
+  /// Розпочате заняття. У файл прогресу не потрапляє.
+  String? get dayPlan => _prefs.getString('day_plan');
+  Future<void> setDayPlan(String json) => _prefs.setString('day_plan', json);
+
+  /// Скільки занять по днях уже пройдено до кінця.
+  int get dayCount => _prefs.getInt('day_count') ?? 0;
+  Future<void> setDayCount(int value) => _prefs.setInt('day_count', value);
+
+  static const _maxToneFix = 30;
+
+  /// Слова, де не вийшов тон: id і висота мого голосу (півтони). Найдавніші
+  /// спереду, вони перші в розминці.
+  Map<String, List<double>> get toneFix => {
+    for (final s in _prefs.getStringList('tone_fix') ?? const <String>[])
+      if (s.indexOf(':') case final i when i > 0)
+        s.substring(0, i): [
+          for (final v in s.substring(i + 1).split(' '))
+            if (int.tryParse(v) case final n?) n / 10,
+        ],
+  };
+
+  /// Результат перевірки тону слова: хибний запам'ятовуємо, правильний
+  /// прибирає слово з розминки.
+  Future<void> noteTone(
+    String wordId, {
+    required bool wrong,
+    List<double>? contour,
+  }) async {
+    final map = toneFix;
+    if (map.remove(wordId) == null && !wrong) return;
+    if (wrong) map[wordId] = contour ?? const [];
+    final all = [
+      for (final MapEntry(:key, :value) in map.entries)
+        '$key:${value.map((v) => (v * 10).round()).join(' ')}',
+    ];
+    await _prefs.setStringList(
+      'tone_fix',
+      all.skip(max(0, all.length - _maxToneFix)).toList(),
+    );
+  }
 
   /// Скільки хвилин на день хоче займатися людина.
   static const minGoal = 5, maxGoal = 240;
@@ -325,6 +376,7 @@ class Progress {
   };
   static const _textKeys = {'start_level', 'theme', 'look'};
   static final _curve = RegExp(r'^-?\d{1,3}( -?\d{1,3}){23}$');
+  static final _toneFix = RegExp(r'^[^:]{1,80}:(-?\d{1,4}( -?\d{1,4})*)?$');
   static const _dayMapKeys = {'study_secs', 'study_words'};
 
   /// Значення з файлу, якщо воно справді може бути в прогресі, інакше null.
@@ -341,6 +393,15 @@ class Progress {
     }
     if (key == 'daily_minutes') {
       return value is int && validGoal(value) ? value : null;
+    }
+    if (key == 'day_count') {
+      return value is int && value >= 0 && value < 100000 ? value : null;
+    }
+    if (key == 'tone_fix') {
+      return value is List &&
+              value.every((e) => e is String && _toneFix.hasMatch(e))
+          ? value.cast<String>()
+          : null;
     }
     if (key == 'card_portion') {
       return cardPortions.contains(value) ? value : null;
@@ -389,6 +450,8 @@ class Progress {
         if (value is int) key: value,
     });
     await _prefs.reload();
+    // Розпочате заняття належало попередньому прогресу.
+    await _prefs.remove('day_plan');
     for (final MapEntry(:key, :value) in data.entries) {
       switch (value) {
         case bool():
@@ -478,6 +541,11 @@ class Progress {
 
   /// Показати всі підказки знову. Запитання про них не повторюємо.
   Future<void> resetGuide() => _prefs.setStringList('guide_done', ['asked']);
+
+  /// Чи є хоч одне почате слово.
+  bool get hasStarted => _prefs.getKeys().any(
+    (k) => k.startsWith('step_') && !k.startsWith('step_$writingPrefix'),
+  );
 
   /// Чи людина вже щось учила (не перший запуск).
   bool get hasStudied =>

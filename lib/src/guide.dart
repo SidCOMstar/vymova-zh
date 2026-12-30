@@ -7,7 +7,7 @@ import 'progress.dart';
 
 /// Розділи знайомства з застосунком. Кожен показується раз, коли людина
 /// вперше відкриває цей екран.
-enum GuideSection { home, menu, lesson, settings }
+enum GuideSection { today, menu, lesson, settings }
 
 /// Одна підказка: що підсвітити ([target] = null: нічого) і що сказати.
 class GuideStep {

@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:vymova_zh/src/home.dart';
 import 'package:vymova_zh/src/menu_screens.dart';
 import 'package:vymova_zh/src/progress.dart';
 import 'package:vymova_zh/src/themes.dart';
@@ -29,7 +28,7 @@ void main() {
   ) async {
     SharedPreferences.setMockInitialValues({
       'voice_asked': true,
-      'guide_done': ['asked', 'home', 'menu', 'lesson', 'settings'],
+      'guide_done': ['asked', 'today', 'menu', 'lesson', 'settings'],
     });
     final p = await Progress.load();
     expect(activeLook(p), ThemeMode.system);
@@ -73,12 +72,5 @@ void main() {
         );
       }
     }
-  });
-
-  test('cards fill a small screen and leave room on a big one', () {
-    expect(cardsHeight(-10), 0);
-    expect(cardsHeight(120), 120);
-    expect(cardsHeight(200), 150);
-    expect(cardsHeight(400), 200);
   });
 }

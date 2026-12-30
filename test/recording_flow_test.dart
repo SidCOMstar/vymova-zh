@@ -21,7 +21,7 @@ Future<FakeAudio> _open(
   // Без розпізнавача: у тестах нема бібліотеки sherpa-onnx.
   SharedPreferences.setMockInitialValues({
     'check_pronunciation': false,
-    'guide_done': ['asked', 'home', 'menu', 'lesson', 'settings'],
+    'guide_done': ['asked', 'today', 'menu', 'lesson', 'settings'],
   });
   final progress = await Progress.load();
   final audio = FakeAudio();

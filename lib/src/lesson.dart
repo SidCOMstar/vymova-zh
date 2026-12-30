@@ -7,6 +7,7 @@ import 'themes.dart';
 import 'audio.dart';
 import 'guide.dart';
 import 'grammar.dart';
+import 'group_picture.dart';
 import 'grammar_screen.dart';
 import 'hanzi_text.dart';
 import 'literal_text.dart';
@@ -23,11 +24,29 @@ import 'voice_take.dart';
 
 const requiredRepeats = 3;
 
+/// Що робимо зі словами уроку.
+enum LessonMode {
+  /// Слово [requiredRepeats] рази, потім у реченні. Для тем поза заняттям.
+  full,
+
+  /// Нове слово: слухаєш і кажеш [requiredRepeats] рази.
+  learn,
+
+  /// Старе слово: згадуєш з перекладу або читаєш ієрогліф, один раз.
+  recall,
+
+  /// Речення зі словом, один раз. Слово тут не зараховується.
+  sentences,
+
+  /// Слова, де минулого разу не вийшов тон. Слово тут не зараховується.
+  tones,
+}
+
 enum _Stage { word, sentence }
 
 enum _Phase { idle, reference, getReady, recording, playback, review }
 
-/// Урок: кожне слово треба вимовити 3 рази, потім сказати його в реченні.
+/// Урок: слова по черзі, як саме, каже [LessonMode].
 ///
 /// Цикл одного повтору: еталон → через 1 с сам вмикається запис →
 /// запис зупиняється після паузи в мовленні (або кнопкою «Готово») →
@@ -39,12 +58,27 @@ class LessonScreen extends StatefulWidget {
     required this.words,
     required this.audio,
     required this.progress,
+    this.mode = LessonMode.full,
+    this.reading = const {},
+    this.groupId,
+    this.onDone,
   });
 
   final String title;
   final List<Word> words;
   final AudioService audio;
   final Progress progress;
+  final LessonMode mode;
+
+  /// Які слова в [LessonMode.recall] читаємо за ієрогліфом (id).
+  final Set<String> reading;
+
+  /// Тема, картинку якої показуємо над новим словом.
+  final String? groupId;
+
+  /// Урок є кроком заняття: замість вікна «Слова пройдено» кажемо, що далі.
+  /// Отримує слова, які лишилися без вимови.
+  final ValueChanged<List<Word>>? onDone;
 
   @override
   State<LessonScreen> createState() => _LessonScreenState();
@@ -57,9 +91,12 @@ class _LessonScreenState extends State<LessonScreen>
 
   late List<Word> _words = widget.words;
   int _index = 0;
-  _Stage _stage = _Stage.word;
+  late _Stage _stage = _firstStage;
   int _repeats = 0;
   _Phase _phase = _Phase.idle;
+
+  /// Згадування: слово вже показано (після запису або еталона).
+  bool _revealed = false;
   final List<Word> _skipped = [];
 
   /// Кожен новий цикл збільшує лічильник; старий цикл бачить це і зупиняється.
@@ -77,6 +114,17 @@ class _LessonScreenState extends State<LessonScreen>
   /// Підказка розпізнавача для останнього запису.
   PronResult? _result;
   bool _checking = false;
+
+  LessonMode get _mode => widget.mode;
+  bool get _isRecall => _mode == LessonMode.recall;
+  _Stage get _firstStage =>
+      _mode == LessonMode.sentences ? _Stage.sentence : _Stage.word;
+
+  /// Скільки разів кажемо слово.
+  int get _times => switch (_mode) {
+    LessonMode.full || LessonMode.learn => requiredRepeats,
+    _ => 1,
+  };
 
   Word get _word => _words[_index];
   String get _target => _stage == _Stage.sentence ? _word.sentence : _word.zh;
@@ -118,8 +166,8 @@ class _LessonScreenState extends State<LessonScreen>
         GuideStep(
           _acceptKey,
           'Правильно',
-          'Звучить схоже? Торкнись. Після $requiredRepeats повторів '
-              'буде речення з цим словом.',
+          'Звучить схоже? Торкнись, і підемо далі. Нове слово кажемо '
+              '$requiredRepeats рази.',
         ),
         GuideStep(
           _skipKey,
@@ -141,7 +189,16 @@ class _LessonScreenState extends State<LessonScreen>
   bool _done(Word w) => widget.progress.isDoneForNow(w.id);
 
   /// Якщо частину групи вже вивчено, питаємо: продовжити чи почати спочатку.
+  /// У занятті не питаємо: пройдені сьогодні слова просто пропускаємо.
   Future<void> _start() async {
+    if (_mode != LessonMode.full) {
+      if (_mode == LessonMode.learn || _isRecall) {
+        final left = widget.words.where((w) => !_done(w)).toList();
+        if (left.isNotEmpty) setState(() => _words = left);
+      }
+      await _runCycle();
+      return;
+    }
     final left = widget.words.where((w) => !_done(w)).toList();
     final done = widget.words.length - left.length;
     if (done > 0 && left.isNotEmpty) {
@@ -189,6 +246,11 @@ class _LessonScreenState extends State<LessonScreen>
     final cycle = _cycle;
     await widget.audio.deleteLast();
     _clearResult();
+    if (_isRecall) {
+      // Спершу згадати: мікрофон людина вмикає сама, коли готова.
+      _setPhase(_Phase.idle);
+      return;
+    }
     _setPhase(_Phase.reference);
     await widget.audio.speakReference(_target, asset: _targetAsset);
     if (!_alive(cycle)) return;
@@ -241,11 +303,21 @@ class _LessonScreenState extends State<LessonScreen>
     if (!widget.progress.checkPronunciation) return;
     setState(() => _checking = true);
     final take = ++_checkId;
+    final word = _word;
+    final isSentence = _stage == _Stage.sentence;
     final result = await widget.audio.pronunciation.check(
       path,
       _target,
-      _stage == _Stage.sentence ? _word.sentencePinyin : _word.pinyin,
+      isSentence ? word.sentencePinyin : word.pinyin,
     );
+    // Де не вийшов тон, з того почнемо наступне заняття.
+    if (!isSentence && result != null && result.tones.isNotEmpty) {
+      await widget.progress.noteTone(
+        word.id,
+        wrong: result.toneWrong,
+        contour: result.contour,
+      );
+    }
     // Перевірка належить запису, а не програванню: якщо тим часом натиснули
     // «Послухати ще раз», підказку все одно показуємо.
     if (!mounted || take != _checkId) return;
@@ -256,6 +328,7 @@ class _LessonScreenState extends State<LessonScreen>
   }
 
   Future<void> _playback(int cycle) async {
+    _revealed = true;
     _setPhase(_Phase.playback);
     await widget.audio.playMineThenReference(_target, asset: _targetAsset);
     if (!_alive(cycle)) return;
@@ -279,6 +352,13 @@ class _LessonScreenState extends State<LessonScreen>
     }
   }
 
+  /// Згадане слово сказати ще раз, без нового «згадай».
+  Future<void> _again() async {
+    if (!_isRecall) return _runCycle();
+    await _cancelCycle();
+    await _record(_cycle);
+  }
+
   /// Еталон ще раз. Після нього вертаємося туди, де були: якщо запис уже
   /// є, його й далі можна зарахувати.
   Future<void> _reference() async {
@@ -286,6 +366,7 @@ class _LessonScreenState extends State<LessonScreen>
     if (back != _Phase.idle && back != _Phase.review) return;
     await _cancelCycle();
     final cycle = _cycle;
+    _revealed = true;
     _setPhase(_Phase.reference);
     await widget.audio.speakReference(_target, asset: _targetAsset);
     if (_alive(cycle)) _setPhase(back);
@@ -298,14 +379,28 @@ class _LessonScreenState extends State<LessonScreen>
     await widget.audio.deleteLast();
     if (!mounted) return;
     if (_stage == _Stage.word) {
-      setState(() {
-        _repeats++;
-        if (_repeats >= requiredRepeats) _stage = _Stage.sentence;
-      });
-      unawaited(_runCycle());
-      return;
+      final more = _repeats + 1 < _times;
+      if (more || _mode == LessonMode.full) {
+        setState(() {
+          _repeats++;
+          if (!more) _stage = _Stage.sentence;
+        });
+        unawaited(_runCycle());
+        return;
+      }
     }
-    await widget.progress.markLearned(_word.id);
+    switch (_mode) {
+      case LessonMode.full || LessonMode.learn || LessonMode.recall:
+        await widget.progress.markLearned(_word.id);
+      case LessonMode.tones:
+        // Без перевірки телефоном віримо людині, інакше слово лишилося б
+        // у розминці назавжди.
+        if (!widget.progress.checkPronunciation) {
+          await widget.progress.noteTone(_word.id, wrong: false);
+        }
+      case LessonMode.sentences:
+        break;
+    }
     await _next();
   });
 
@@ -340,6 +435,11 @@ class _LessonScreenState extends State<LessonScreen>
     await widget.audio.deleteLast();
     if (!mounted) return;
     if (_index + 1 >= _words.length) {
+      final onDone = widget.onDone;
+      if (onDone != null) {
+        onDone(_skipped);
+        return;
+      }
       final rules = [
         for (final g in _lessonGroups) ...[
           ...rulesOfGroup(g.id),
@@ -390,7 +490,8 @@ class _LessonScreenState extends State<LessonScreen>
     }
     setState(() {
       _index++;
-      _stage = _Stage.word;
+      _stage = _firstStage;
+      _revealed = false;
       _repeats = 0;
     });
     unawaited(_runCycle());
@@ -404,13 +505,22 @@ class _LessonScreenState extends State<LessonScreen>
     super.dispose();
   }
 
+  /// Лінія голосу з минулого разу, коли тон не вийшов.
+  List<double>? _lastTone(Word word) {
+    final line = widget.progress.toneFix[word.id];
+    return line == null || line.length < 2 ? null : line;
+  }
+
   String get _status => switch (_phase) {
     _Phase.reference => 'Слухай еталон…',
     _Phase.getReady => 'Приготуйся…',
     _Phase.recording => 'Говори! Запис зупиниться сам після паузи',
     _Phase.playback => 'Твій запис, потім еталон',
     _Phase.review => 'Звучить як еталон?',
-    _Phase.idle => 'Натисни мікрофон і говори',
+    _Phase.idle =>
+      _isRecall && !_revealed
+          ? 'Не пам\'ятаєш? Торкнись картки'
+          : 'Натисни мікрофон і говори',
   };
 
   @override
@@ -419,10 +529,18 @@ class _LessonScreenState extends State<LessonScreen>
     final scheme = theme.colorScheme;
     final word = _word;
     final isSentence = _stage == _Stage.sentence;
+    final hidden = _isRecall && !_revealed;
+    final reading = widget.reading.contains(word.id);
+    final groupId = widget.groupId;
+    // Картинка лише там, де слову й підказці не стане тісно.
+    final roomy = MediaQuery.sizeOf(context).height >= 740;
     final canListen = _phase == _Phase.idle || _phase == _Phase.review;
     return Scaffold(
       appBar: AppBar(
-        title: Text('${widget.title} ${_index + 1}/${_words.length}'),
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text('${widget.title} ${_index + 1}/${_words.length}'),
+        ),
         actions: [
           IconButton(
             key: _skipKey,
@@ -440,7 +558,12 @@ class _LessonScreenState extends State<LessonScreen>
             children: [
               LinearProgressIndicator(
                 value:
-                    (_index + (isSentence ? 0.75 : _repeats / 4)) /
+                    (_index +
+                        (_mode != LessonMode.full
+                            ? _repeats / _times
+                            : isSentence
+                            ? 0.75
+                            : _repeats / 4)) /
                     _words.length,
               ),
               const SizedBox(height: 16),
@@ -459,62 +582,129 @@ class _LessonScreenState extends State<LessonScreen>
                       bottom: 10,
                       child: Card(
                         elevation: 2,
-                        child: Padding(
-                          padding: const EdgeInsets.all(20),
-                          child: _Centered(
-                            children: [
-                              if (!isSentence) ...[
-                                HanziText(word.zh, word.pinyin, size: 56),
-                                const SizedBox(height: 12),
-                                Text(
-                                  word.uk,
-                                  textAlign: TextAlign.center,
-                                  style: theme.textTheme.titleMedium,
-                                ),
-                              ] else ...[
-                                Text(
-                                  'Тепер у реченні',
-                                  textAlign: TextAlign.center,
-                                  style: theme.textTheme.labelLarge,
-                                ),
-                                const SizedBox(height: 12),
-                                HanziText(
-                                  word.sentence,
-                                  word.sentencePinyin,
-                                  size: 32,
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  word.sentenceUk,
-                                  textAlign: TextAlign.center,
-                                  style: theme.textTheme.titleMedium,
-                                ),
-                                if (word.literal != null)
-                                  LiteralText(
-                                    word.literal!,
-                                    shown: _literalShown(word),
-                                    align: TextAlign.center,
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: hidden && canListen ? _reference : null,
+                          child: Padding(
+                            padding: const EdgeInsets.all(20),
+                            child: _Centered(
+                              children: [
+                                if (hidden) ...[
+                                  Text(
+                                    reading
+                                        ? 'Прочитай уголос'
+                                        : 'Як це китайською?',
+                                    textAlign: TextAlign.center,
+                                    style: theme.textTheme.labelLarge,
                                   ),
+                                  const SizedBox(height: 12),
+                                  if (reading)
+                                    HanziText(
+                                      word.zh,
+                                      word.pinyin,
+                                      size: 64,
+                                      showPinyin: false,
+                                      colours: false,
+                                    )
+                                  else
+                                    Text(
+                                      word.uk,
+                                      textAlign: TextAlign.center,
+                                      style: theme.textTheme.displaySmall,
+                                    ),
+                                ] else if (!isSentence) ...[
+                                  if (_mode == LessonMode.tones) ...[
+                                    Text(
+                                      'Минулого разу тон пішов не туди',
+                                      textAlign: TextAlign.center,
+                                      style: theme.textTheme.labelLarge,
+                                    ),
+                                    const SizedBox(height: 12),
+                                  ],
+                                  if (groupId != null && roomy) ...[
+                                    Center(
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(16),
+                                        child: SizedBox.square(
+                                          dimension: 130,
+                                          child: GroupPicture(groupId: groupId),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                  ],
+                                  HanziText(word.zh, word.pinyin, size: 56),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    word.uk,
+                                    textAlign: TextAlign.center,
+                                    style: theme.textTheme.titleMedium,
+                                  ),
+                                ] else ...[
+                                  Text(
+                                    _mode == LessonMode.sentences
+                                        ? 'Скажи речення'
+                                        : 'Тепер у реченні',
+                                    textAlign: TextAlign.center,
+                                    style: theme.textTheme.labelLarge,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  HanziText(
+                                    word.sentence,
+                                    word.sentencePinyin,
+                                    size: 32,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    word.sentenceUk,
+                                    textAlign: TextAlign.center,
+                                    style: theme.textTheme.titleMedium,
+                                  ),
+                                  if (word.literal != null)
+                                    LiteralText(
+                                      word.literal!,
+                                      shown: _literalShown(word),
+                                      align: TextAlign.center,
+                                    ),
+                                ],
+                                if (_checking || _result != null) ...[
+                                  const SizedBox(height: 16),
+                                  HeardLine(
+                                    checking: _checking,
+                                    result: _result,
+                                    reference: isSentence
+                                        ? null
+                                        : toneRefs['w_${word.id}'],
+                                  ),
+                                ],
+                                if (_mode == LessonMode.tones &&
+                                    _result == null &&
+                                    !_checking)
+                                  if (_lastTone(word) case final mine?) ...[
+                                    const SizedBox(height: 16),
+                                    ToneGraph(
+                                      mine: mine,
+                                      reference: toneRefs['w_${word.id}'],
+                                      wrong: true,
+                                    ),
+                                  ],
+                                if (_isRecall && !hidden) ...[
+                                  const SizedBox(height: 16),
+                                  DayDots(
+                                    word: word,
+                                    progress: widget.progress,
+                                  ),
+                                ],
+                                if (word.tip != null && !hidden) ...[
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    'Підказка: ${word.tip}',
+                                    textAlign: TextAlign.center,
+                                    style: theme.textTheme.bodyMedium,
+                                  ),
+                                ],
                               ],
-                              if (_checking || _result != null) ...[
-                                const SizedBox(height: 16),
-                                HeardLine(
-                                  checking: _checking,
-                                  result: _result,
-                                  reference: isSentence
-                                      ? null
-                                      : toneRefs['w_${word.id}'],
-                                ),
-                              ],
-                              if (word.tip != null) ...[
-                                const SizedBox(height: 16),
-                                Text(
-                                  'Підказка: ${word.tip}',
-                                  textAlign: TextAlign.center,
-                                  style: theme.textTheme.bodyMedium,
-                                ),
-                              ],
-                            ],
+                            ),
                           ),
                         ),
                       ),
@@ -523,9 +713,9 @@ class _LessonScreenState extends State<LessonScreen>
                 ),
               ),
               const SizedBox(height: 12),
-              if (!isSentence)
+              if (!isSentence && _times > 1)
                 Text(
-                  'Повтори: $_repeats з $requiredRepeats',
+                  'Повтори: $_repeats з $_times',
                   textAlign: TextAlign.center,
                   style: theme.textTheme.titleMedium,
                 ),
@@ -576,7 +766,7 @@ class _LessonScreenState extends State<LessonScreen>
                       label: _phase == _Phase.idle ? 'Говорити' : 'Ще раз',
                       onPressed: switch (_phase) {
                         _Phase.idle => _mainButton,
-                        _Phase.review => _runCycle,
+                        _Phase.review => _again,
                         _ => null,
                       },
                     ),
@@ -596,6 +786,41 @@ class _LessonScreenState extends State<LessonScreen>
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Три кружечки: скільки різних днів слово вже вимовлено.
+class DayDots extends StatelessWidget {
+  const DayDots({super.key, required this.word, required this.progress});
+
+  final Word word;
+  final Progress progress;
+
+  @override
+  Widget build(BuildContext context) {
+    // Сьогоднішній раз додаємо одразу: він зарахується кнопкою «Правильно».
+    final days =
+        progress.daysDone(word.id) + (progress.isDoneForNow(word.id) ? 0 : 1);
+    final text = days == Progress.daysToLearn
+        ? 'вивчене!'
+        : days > Progress.daysToLearn
+        ? 'вивчене, повторюємо'
+        : 'день $days з ${Progress.daysToLearn}';
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 4,
+      children: [
+        for (var i = 0; i < Progress.daysToLearn; i++)
+          Icon(
+            i < days ? Icons.circle : Icons.circle_outlined,
+            size: 14,
+            color: goodColor(context),
+          ),
+        const SizedBox(width: 2),
+        Text(text),
+      ],
     );
   }
 }

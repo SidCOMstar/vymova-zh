@@ -88,8 +88,8 @@ void main() {
       }
       final p = await _open(tester, _tested, _home);
       expect(find.text(hello), findsOneWidget);
-      expect(await _walk(tester), 12);
-      expect(p.guideDone, {'asked', 'home'});
+      expect(await _walk(tester), 10);
+      expect(p.guideDone, {'asked', 'today'});
 
       await tester.tap(find.byIcon(Icons.menu));
       await _settle(tester);
@@ -106,13 +106,13 @@ void main() {
     addTearDown(tester.view.reset);
     var p = await _open(tester, _tested, _home);
     await _tap(tester, 'Пропустити розділ');
-    expect(p.guideDone, {'asked', 'home'});
-    expect(find.text('Почати тренування'), findsOneWidget);
+    expect(p.guideDone, {'asked', 'today'});
+    expect(find.text('Почати перше заняття'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
     p = await _open(tester, _tested, _home);
     await _tap(tester, 'Пропустити все');
-    expect(p.guideDone, {'asked', 'home', 'menu', 'lesson', 'settings'});
+    expect(p.guideDone, {'asked', 'today', 'menu', 'lesson', 'settings'});
     await tester.tap(find.byIcon(Icons.menu));
     await _settle(tester);
     expect(find.text('Пропустити все'), findsNothing);
@@ -202,7 +202,7 @@ void main() {
     expect(find.text('Познайомимося з твоїм голосом'), findsOneWidget);
     await _tap(tester, 'Пізніше');
     expect(find.text(hello), findsNothing);
-    expect(find.text('Почати тренування'), findsOneWidget);
+    expect(find.text('Почати перше заняття'), findsOneWidget);
   });
 
   // Рамка кожної підказки обводить саме той рядок, про який мова.
@@ -241,7 +241,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await _open(tester, {
       ..._tested,
-      'guide_done': ['asked', 'home'],
+      'guide_done': ['asked', 'today'],
     }, _home);
     await tester.tap(find.byIcon(Icons.menu));
     await _settle(tester);

@@ -12,6 +12,7 @@ import 'pinyin.dart';
 import 'progress.dart';
 import 'pron_score.dart';
 import 'study_time.dart';
+import 'tone_graph.dart' show ToneLine;
 import 'tone_refs.dart';
 import 'voice_take.dart';
 
@@ -118,8 +119,11 @@ class LetterScreen extends StatefulWidget {
     required this.index,
     required this.audio,
     required this.progress,
+    this.onDone,
   });
 
+  /// Сторінка є кроком заняття: після неї кажемо, що далі.
+  final VoidCallback? onDone;
   final int index;
   final AudioService audio;
   final Progress progress;
@@ -240,6 +244,11 @@ class _LetterScreenState extends State<LetterScreen>
     }
     await widget.progress.markLetterDone(_letter.char);
     if (!mounted) return;
+    final onDone = widget.onDone;
+    if (onDone != null) {
+      onDone();
+      return;
+    }
     final next = widget.index + 1;
     if (next >= letters.length) {
       Navigator.pop(context);
@@ -288,6 +297,10 @@ class _LetterScreenState extends State<LetterScreen>
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
+                  if (widget.index == 0 && _sound == 0) ...[
+                    const FourTones(),
+                    const SizedBox(height: 16),
+                  ],
                   Text(sound.name, style: theme.textTheme.headlineSmall),
                   const SizedBox(height: 8),
                   Text(sound.rule, style: theme.textTheme.bodyLarge),
@@ -395,6 +408,70 @@ class _LetterScreenState extends State<LetterScreen>
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Той самий склад чотирма тонами: як рухається голос і що це за слово.
+class FourTones extends StatelessWidget {
+  const FourTones({super.key});
+
+  static const _tones = [
+    (1, 'mā', 'мама', 'рівно й високо', [4.0, 4.0]),
+    (2, 'má', 'коноплі', 'угору, як «Га?»', [-3.0, 0.0, 4.0]),
+    (3, 'mǎ', 'кінь', 'низько', [-1.0, -4.0, -4.5, -2.0]),
+    (4, 'mà', 'сварити', 'різко вниз', [4.5, 0.0, -4.5]),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    Widget tile((int, String, String, String, List<double>) t) {
+      final color = toneColor(t.$1, theme.brightness);
+      return Expanded(
+        child: Container(
+          decoration: BoxDecoration(
+            border: Border.all(color: theme.colorScheme.outlineVariant),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          padding: const EdgeInsets.all(8),
+          child: Column(
+            children: [
+              ToneLine(t.$5, color: color),
+              Text(
+                t.$2,
+                style: theme.textTheme.headlineSmall?.copyWith(color: color),
+              ),
+              Text(t.$3, textAlign: TextAlign.center),
+              Text(
+                t.$4,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        Text(
+          'Той самий склад, чотири різні слова',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.titleMedium,
+        ),
+        for (final row in [_tones.sublist(0, 2), _tones.sublist(2)]) ...[
+          const SizedBox(height: 8),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
+              children: [for (final t in row) tile(t)],
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

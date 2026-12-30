@@ -60,6 +60,23 @@ class ToneGraph extends StatelessWidget {
   }
 }
 
+/// Сама лінія, без підписів: як має рухатися голос.
+class ToneLine extends StatelessWidget {
+  const ToneLine(this.points, {super.key, required this.color});
+
+  final List<double> points;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: SizedBox(
+      height: 44,
+      width: double.infinity,
+      child: CustomPaint(painter: _Lines(points, null, color, color)),
+    ),
+  );
+}
+
 class _Lines extends CustomPainter {
   _Lines(this.mine, this.reference, this.color, this.refColor);
 

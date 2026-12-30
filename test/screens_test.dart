@@ -32,7 +32,7 @@ Future<Progress> _progress() async {
   SharedPreferences.setMockInitialValues({
     'check_pronunciation': false,
     'voice_asked': true,
-    'guide_done': ['asked', 'home', 'menu', 'lesson', 'settings'],
+    'guide_done': ['asked', 'today', 'menu', 'lesson', 'settings'],
   });
   return Progress.load();
 }
@@ -60,7 +60,7 @@ void main() {
       }
 
       await show(HomeScreen(audio: AudioService(), progress: p));
-      expect(find.text('Почати тренування'), findsOneWidget);
+      expect(find.text('Почати перше заняття'), findsOneWidget);
       expect(find.text('Граматика'), findsOneWidget);
       await show(TalkListScreen(audio: audio, progress: p));
       await show(LevelTestListScreen(audio: audio, progress: p));

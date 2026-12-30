@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'daily.dart' show newWordsText;
 import 'progress.dart';
 
 /// Скільки хвилин на день радимо.
@@ -18,9 +19,9 @@ Future<void> chooseDailyGoal(BuildContext context, Progress progress) async {
         for (final n in _choices)
           ListTile(
             title: Text('$n хв'),
-            subtitle: n == recommendedMinutes
-                ? const Text('Радимо: 5–7 нових слів і одне правило')
-                : null,
+            subtitle: Text(
+              '${n == recommendedMinutes ? 'Радимо: ' : ''}${newWordsText(n)}',
+            ),
             trailing: n == now ? const Icon(Icons.check) : null,
             onTap: () => Navigator.pop(context, n),
           ),
