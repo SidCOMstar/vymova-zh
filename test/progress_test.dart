@@ -69,4 +69,24 @@ void main() {
     expect(p.daysDone('cat'), 5);
     expect(p.isDoneForNow('cat'), isTrue);
   });
+
+  test('a well known word comes back after 90, then every 180 days', () async {
+    SharedPreferences.setMockInitialValues({
+      'step_cat': 5, // стан зі старої версії: 45-денний крок був останнім
+      'due_cat': DateTime.now()
+          .subtract(const Duration(hours: 1))
+          .millisecondsSinceEpoch,
+    });
+    final prefs = await SharedPreferences.getInstance();
+    final p = Progress(prefs);
+    final now = DateTime.now();
+    for (final days in [90, 180, 180]) {
+      await p.markLearned('cat');
+      expect(p.dueDate('cat'), DateTime(now.year, now.month, now.day + days));
+      await prefs.setInt(
+        'due_cat',
+        now.subtract(const Duration(hours: 1)).millisecondsSinceEpoch,
+      );
+    }
+  });
 }
