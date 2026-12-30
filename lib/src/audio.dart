@@ -40,6 +40,7 @@ class AudioService {
     _dir = Directory('${(await getTemporaryDirectory()).path}/recordings');
     await clearAll();
     await _dir!.create(recursive: true);
+    await _clearSoundCache();
     // Голос телефону — лише запасний. Не чекаємо на нього: якщо рушій
     // мовлення завис, застосунок однаково має відкритися.
     unawaited(_initTts());
@@ -49,6 +50,17 @@ class AudioService {
     );
     // Модель вантажиться у фоні, щоб перше слово не чекало.
     pronunciation.warmUp();
+  }
+
+  /// Програвач копіює кожен звук у кеш телефону й потім бере лише копію, тож
+  /// після оновлення застосунку грав би старий запис. Тому стираємо копії
+  /// при кожному старті: вони створяться знову, коли звук знадобиться.
+  Future<void> _clearSoundCache() async {
+    try {
+      await AudioPlayer.clearAssetCache();
+    } on FileSystemException {
+      // Кешу ще нема (перший запуск) або його не вдалося стерти.
+    }
   }
 
   Future<void> _initTts() async {
